@@ -4,631 +4,702 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Strata — Literary Geography</title>
+  <meta name="description" content="Strata is a map of cities through the books written in them. Choose a city to open its shelf.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="https://use.typekit.net/kub5gzl.css">
 
   <style>
-    /* ─────────────────────────────────────────
-       RESET & BASE
-    ───────────────────────────────────────── */
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+/* ─────────────────────────────────────────
+   RESET & BASE
+───────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-    :root {
-      --bg:        #EAECEE;
-      --surface:   #FFFFFF;
-      --text:      #323232;
-      --text-sub:  #4A4D54;
-      --accent:    #E4ECF1;
-      --accent-dk: #B8C9D4;
-      --ocean:     #DDE6EC;
-      --hover:     rgba(210,224,234,0.30);
-      --divider:   rgba(180,196,208,0.40);
-      --font:      "neulis-neue", sans-serif;
-      --shelf-w:   500px;
-      --nav-h:     52px;
-    }
+:root {
+  --bg:        #EAECEE;
+  --surface:   #FFFFFF;
+  --text:      #323232;
+  --text-sub:  #4A4D54;
+  --accent:    #E4ECF1;
+  --accent-dk: #B8C9D4;
+  --ocean:     #DDE6EC;
+  --land:      #F7FAFB;
+  --land-lit:  #E4EEF4;
+  --land-on:   #B9D0DE;
+  --hover:     rgba(210,224,234,0.30);
+  --divider:   rgba(180,196,208,0.40);
+  --chip-border: #7E858F;
+  --font:      "neulis-neue", sans-serif;
+  --shelf-w:   500px;
+  --shelf-pad: 28px;
+}
 
-    html, body { height: 100%; overflow: hidden; }
+html, body { height: 100%; }
 
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--font);
-      font-weight: 400;
-      font-size: 14px;
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-    }
+body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
 
-    /* ─────────────────────────────────────────
-       NAV
-    ───────────────────────────────────────── */
-    .nav {
-      position: fixed;
-      top: 0; left: 0; right: 0;
-      z-index: 200;
-      height: var(--nav-h);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 40px;
-      background: #ffffff;
-      border-bottom: 1px solid var(--divider);
-    }
-    .nav-wordmark {
-      font-weight: 400; font-size: 15px; letter-spacing: 0.18em;
-      text-transform: uppercase; color: var(--text);
-    }
-    .nav-right { display: flex; align-items: center; gap: 28px; }
-    .nav-right a {
-      font-size: 12px; font-weight: 400; letter-spacing: 0.1em;
-      color: var(--text-sub); text-decoration: none; transition: color 0.2s;
-    }
-    .nav-right a:hover { color: var(--text); }
+:focus { outline: none; }
+:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
 
-    /* ─────────────────────────────────────────
-       APP SHELL
-    ───────────────────────────────────────── */
-    .app {
-      display: grid;
-      grid-template-columns: 1fr var(--shelf-w);
-      height: 100vh;
-      padding-top: var(--nav-h);
-    }
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -48px;
+  z-index: 400;
+  background: #fff;
+  color: var(--text);
+  padding: 8px 12px;
+  text-decoration: none;
+}
+.skip-link:focus { top: 8px; }
 
-    /* ─────────────────────────────────────────
-       MAP PANEL
-    ───────────────────────────────────────── */
-    .map-panel {
-      position: relative;
-      background: var(--ocean);
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-    }
+/* ─────────────────────────────────────────
+   NAV
+───────────────────────────────────────── */
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  flex: none;
+  min-height: 52px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 20px;
+  padding: 0 28px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--divider);
+}
+.nav-wordmark {
+  font-weight: 400;
+  font-size: 15px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text);
+  text-decoration: none;
+}
+.nav-right { display: flex; align-items: center; gap: 28px; }
+.nav-right a {
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  color: var(--text-sub);
+  text-decoration: none;
+}
+.nav-right a:hover { color: var(--text); }
 
-    /* ── Continent buttons in nav ── */
-    .nav-continents {
-      position: absolute;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .cont-btn {
-      font-family: var(--font);
-      font-size: 12px;
-      font-weight: 400;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--text-sub);
-      background: none;
-      border: none;
-      cursor: pointer;
-      padding: 5px 10px;
-      transition: color 0.2s, background 0.2s;
-      white-space: nowrap;
-    }
-    .cont-btn.active {
-      color: #ffffff;
-      font-weight: 400;
-      background: #6b6e78;
-    }
+.nav-continents-wrap {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  position: relative;
+}
+.nav-continents {
+  position: static;
+  transform: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+.nav-continents::-webkit-scrollbar { display: none; }
+.nav-continents-wrap.is-overflowing .nav-continents {
+  justify-content: flex-start;
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 var(--fade-at, calc(100% - 36px)), transparent calc(var(--fade-at, calc(100% - 36px)) + 14px));
+  mask-image: linear-gradient(90deg, #000 0, #000 var(--fade-at, calc(100% - 36px)), transparent calc(var(--fade-at, calc(100% - 36px)) + 14px));
+}
+.cont-more {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 44px;
+  border: none;
+  background: linear-gradient(90deg, rgba(255,255,255,0), #fff 45%);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.cont-more[hidden] { display: none; }
+.cont-btn {
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-sub);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 8px 10px;
+  white-space: nowrap;
+  scroll-snap-align: start;
+}
+.cont-btn:hover { color: var(--text); }
+.cont-btn.active {
+  color: #ffffff;
+  background: #6b6e78;
+}
 
-    /* ── Map viewport ── */
-    .map-viewport {
-      flex: 1;
-      position: relative;
-      overflow: hidden;
-    }
+/* ─────────────────────────────────────────
+   APP SHELL
+───────────────────────────────────────── */
+.app {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--shelf-w);
+}
 
-    #flat-map {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-    }
+.map-panel {
+  position: relative;
+  background: var(--ocean);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.map-viewport {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+  touch-action: none;
+}
+#flat-map { position: absolute; inset: 0; width: 100%; height: 100%; }
 
-    .country-path {
-      fill: #F5F8FA;
-      stroke: var(--accent-dk);
-      stroke-width: 0.6;
-      cursor: pointer;
-      transition: fill 0.15s;
-    }
+.country-path {
+  fill: var(--land);
+  stroke: #D3DDE4;
+  stroke-width: 0.55;
+  cursor: default;
+}
+.country-path.has-works {
+  fill: var(--land-lit);
+  stroke: #9AADBA;
+  cursor: pointer;
+}
+.country-path.is-selected {
+  fill: var(--land-on);
+  stroke: #243039;
+}
+.country-path.has-works:hover { fill: #D5E4EE; }
+.country-path.is-selected:hover { fill: #A9C4D4; }
+.country-path:focus-visible { stroke: #243039; }
 
-    .country-path.active-country { fill: var(--accent); stroke: var(--accent-dk); }
-    .country-path.country-inert { cursor: default; }
+.map-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  z-index: 5;
+  background: var(--ocean);
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+.map-loading.hidden { opacity: 0; }
+.map-loading-bar-wrap { display: flex; flex-direction: column; gap: 8px; width: 160px; }
+.map-loading-bar {
+  height: 3px;
+  background: var(--accent);
+  border-radius: 2px;
+  transform-origin: left;
+  animation: skeletonPulse 1.4s ease-in-out infinite;
+}
+.map-loading-bar:nth-child(2) { animation-delay: 0.15s; width: 80%; }
+.map-loading-bar:nth-child(3) { animation-delay: 0.3s; width: 55%; }
+@keyframes skeletonPulse {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+.map-loading-label {
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text-sub);
+}
 
-    /* ── Map loading skeleton ── */
-    .map-loading {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      z-index: 5;
-      background: var(--ocean);
-      transition: opacity 0.4s ease;
-      pointer-events: none;
-    }
-    .map-loading.hidden { opacity: 0; }
-    .map-loading-bar-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      width: 160px;
-    }
-    .map-loading-bar {
-      height: 3px;
-      background: var(--accent);
-      border-radius: 2px;
-      transform-origin: left;
-      animation: skeletonPulse 1.4s ease-in-out infinite;
-    }
-    .map-loading-bar:nth-child(2) { animation-delay: 0.15s; width: 80%; }
-    .map-loading-bar:nth-child(3) { animation-delay: 0.3s;  width: 55%; }
-    @keyframes skeletonPulse {
-      0%, 100% { opacity: 0.3; }
-      50%       { opacity: 1;   }
-    }
-    .map-loading-label {
-      font-size: 10px;
-      font-weight: 400;
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
-      color: var(--text-sub);
-    }
+.zoom-controls {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.zoom-btn {
+  width: 44px;
+  height: 44px;
+  background: #ffffff;
+  border: 1px solid var(--divider);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+}
+.zoom-btn:hover { background: var(--accent); }
+.zoom-btn:active { background: var(--accent-dk); }
 
-    /* Coming-soon overlay */
-    .map-coming-soon {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.3s;
-    }
-    .map-coming-soon.visible { opacity: 1; }
-    .map-coming-soon-label {
-      font-size: 10px; font-weight: 400; letter-spacing: 0.28em;
-      text-transform: uppercase; color: var(--text-sub);
-    }
-    .map-coming-soon-sub {
-      font-size: 12px; font-weight: 400; color: var(--text-sub);
-    }
+.book-pin { cursor: pointer; }
+.book-pin.hidden { opacity: 0; pointer-events: none; }
+.pin-dot { fill: var(--text); }
+.pin-ring { fill: none; stroke: var(--text); stroke-width: 1.4; opacity: 0; }
+.pin-ring-bg { fill: none; stroke: #ffffff; stroke-width: 3.4; opacity: 0; }
+.book-pin.is-selected .pin-ring,
+.book-pin.is-selected .pin-ring-bg,
+.book-pin:focus-visible .pin-ring,
+.book-pin:focus-visible .pin-ring-bg { opacity: 1; }
+.book-pin:focus-visible { outline: none; }
+.pin-label {
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  fill: var(--text);
+  pointer-events: none;
+  dominant-baseline: middle;
+  opacity: 0;
+}
+.pin-label.is-shown,
+.book-pin:hover .pin-label,
+.book-pin:focus-visible .pin-label { opacity: 1; }
 
+/* ─────────────────────────────────────────
+   SHELF
+───────────────────────────────────────── */
+.shelf {
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-left: 1px solid var(--divider);
+}
+.shelf-search {
+  padding: 14px var(--shelf-pad) 12px;
+  border-bottom: 1px solid var(--divider);
+  flex-shrink: 0;
+  position: relative;
+}
+.search-label {
+  display: block;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-sub);
+  margin-bottom: 6px;
+}
+.search-input-wrap { position: relative; display: flex; align-items: center; width: 100%; }
+.search-icon {
+  position: absolute;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  color: var(--text-sub);
+  pointer-events: none;
+}
+.search-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 0 8px 22px;
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  background: transparent;
+  border: none;
+}
+.search-input::placeholder { color: var(--text-sub); }
+.search-results {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  background: var(--surface);
+  border: 1px solid var(--divider);
+  z-index: 50;
+  display: none;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.search-results.open { display: block; }
+.search-result-item {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--divider);
+  text-align: left;
+  font-family: var(--font);
+  cursor: pointer;
+  color: inherit;
+}
+.search-result-item:last-child { border-bottom: none; }
+.search-result-item:hover,
+.search-result-item.is-active { background: var(--hover); }
+.search-empty {
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--text-sub);
+}
+.sr-title { font-size: 13px; font-weight: 400; color: var(--text); margin-bottom: 2px; }
+.sr-meta { font-size: 11px; font-weight: 400; color: var(--text-sub); }
 
+.shelf-header { padding: 22px var(--shelf-pad) 0; flex-shrink: 0; }
+.shelf-city-name {
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+.shelf-dek {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--text-sub);
+  max-width: 38em;
+  margin-bottom: 16px;
+}
+.shelf-dek[hidden] { display: none; }
+.shelf-era-range {
+  font-size: 14px;
+  font-weight: 400;
+  font-style: normal;
+  font-synthesis: none;
+  letter-spacing: 0.01em;
+  color: var(--text-sub);
+  margin-bottom: 16px;
+}
+.shelf-era-range[hidden] { display: none; }
+.shelf-meta { display: flex; gap: 24px; padding-bottom: 18px; }
+.shelf-meta-item { display: flex; flex-direction: column; gap: 3px; }
+.shelf-meta-val { font-size: 18px; font-weight: 400; line-height: 1; color: var(--text); }
+.shelf-meta-key {
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-sub);
+}
+.shelf-header-inner { transition: opacity 0.28s ease; }
+.shelf-header-inner.fading { opacity: 0; }
 
-    /* ── Zoom controls ── */
-    .zoom-controls {
-      position: absolute;
-      left: 20px;
-      top: 50%;
-      transform: translateY(-50%);
-      z-index: 10;
-      display: flex;
-      flex-direction: column;
-      gap: 1px;
-    }
-    .zoom-btn {
-      width: 40px;
-      height: 40px;
-      background: #ffffff;
-      border: 1px solid var(--divider);
-      color: var(--text);
-      font-family: var(--font);
-      font-size: 16px;
-      font-weight: 400;
-      line-height: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: background 0.15s, color 0.15s;
-      user-select: none;
-    }
-    .zoom-btn:hover  { background: var(--accent); }
-    .zoom-btn:active { background: var(--accent-dk); color: var(--text); }
+.shelf-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  padding: 8px var(--shelf-pad);
+  border-top: 1px solid var(--divider);
+  border-bottom: 1px solid var(--divider);
+  flex-shrink: 0;
+}
+.shelf-breadcrumb[hidden] { display: none !important; }
+.crumb, .crumb-current {
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.crumb {
+  color: var(--text-sub);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0 2px;
+}
+.crumb:hover { color: var(--text); }
+.crumb-current { color: var(--text); }
+.crumb-sep { color: #C5D0D8; font-size: 12px; }
 
-    /* ── Book pins ── */
-    .book-pin {
-      cursor: pointer;
-      transition: opacity 0.35s ease;
-    }
-    .book-pin.hidden { opacity: 0; pointer-events: none; }
+.shelf-filters { padding: 14px var(--shelf-pad) 0; flex-shrink: 0; }
+.era-chips { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 8px; }
+.era-chip {
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-sub);
+  background: transparent;
+  border: 1px solid var(--chip-border);
+  min-height: 44px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.era-chip:hover { color: var(--text); border-color: #5C6370; }
+.era-chip.active {
+  color: var(--text);
+  background: var(--accent);
+  border-color: #6E7C88;
+}
+.era-note {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  color: var(--text-sub);
+  margin: 0 0 8px;
+}
 
-    .book-pin circle {
-      fill: var(--text);
-    }
-    .book-pin:hover circle { r: 6; }
+.shelf-inner {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 var(--shelf-pad) 48px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--divider) transparent;
+  transition: opacity 0.28s ease;
+}
+.shelf-inner.fading { opacity: 0; }
+.shelf-inner::-webkit-scrollbar { width: 4px; }
+.shelf-inner::-webkit-scrollbar-thumb { background: var(--divider); }
+.shelf-section-label {
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text-sub);
+  padding-top: 8px;
+  padding-bottom: 14px;
+}
+.book-list { list-style: none; }
+.book-item {
+  margin: 0 calc(var(--shelf-pad) * -1);
+  border-bottom: 1px solid var(--divider);
+}
+.book-item:first-child,
+.city-group + .book-item { border-top: 1px solid var(--divider); }
+.book-item:hover, .book-item:focus-within { background: var(--hover); }
+.book-item-header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  padding: 16px var(--shelf-pad);
+}
+.book-item-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.book-title { font-size: 16px; font-weight: 400; color: var(--text); line-height: 1.3; }
+.book-author-year, .book-neighborhood { font-size: 12px; font-weight: 400; color: var(--text-sub); }
+.book-item-toggle {
+  font-size: 18px;
+  color: var(--text-sub);
+  flex-shrink: 0;
+  line-height: 1;
+  margin-top: 2px;
+}
+.book-item.open .book-item-toggle { color: var(--text); }
+.book-expand { display: none; }
+.book-item.open .book-expand { display: block; }
+.book-expand-inner { padding: 0 var(--shelf-pad) 18px; }
+.book-synopsis, .book-translation {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.7;
+  color: var(--text);
+  margin-bottom: 14px;
+}
+.translation-kicker {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-sub);
+  margin-bottom: 4px;
+}
+.book-quote {
+  font-size: 13px;
+  font-weight: 400;
+  font-style: italic;
+  line-height: 1.65;
+  color: var(--text-sub);
+  padding-left: 14px;
+  border-left: 2px solid var(--accent-dk);
+  margin-bottom: 10px;
+}
+.book-source {
+  font-size: 12px;
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1.5;
+  color: var(--text-sub);
+  margin-top: 4px;
+}
+.city-group { list-style: none; margin: 0 calc(var(--shelf-pad) * -1); }
+.city-group-header {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 14px var(--shelf-pad) 6px;
+  background: none;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-sub);
+}
+.city-group-header:hover { color: var(--text); }
+.city-group-count { font-size: 10px; font-weight: 400; letter-spacing: 0.06em; white-space: nowrap; }
+.empty-state { padding: 8px 0 16px; list-style: none; }
+.empty-state-msg { font-size: 13px; font-weight: 400; color: var(--text-sub); }
 
-    .book-pin text {
-      font-family: var(--font);
-      font-size: 9px;
-      font-weight: 400;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-      fill: var(--text);
-      pointer-events: none;
-      dominant-baseline: middle;
-    }
+@media (max-width: 1180px) {
+  :root { --shelf-pad: 22px; --shelf-w: 100%; }
+  html, body { height: auto; overflow: auto; }
+  .nav {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "mark link" "conts conts";
+    row-gap: 0;
+    padding: 10px 20px 4px;
+  }
+  .nav-wordmark { grid-area: mark; }
+  .nav-right { grid-area: link; justify-self: end; }
+  .nav-continents-wrap { grid-area: conts; }
+  .nav-continents { justify-content: flex-start; padding: 2px 0 6px; }
+  .cont-btn { min-height: 44px; }
+  .app {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    min-height: 0;
+    height: auto;
+  }
+  .map-panel { flex: none; height: auto; }
+  .map-viewport { display: flex; flex-direction: row; align-items: stretch; height: auto; }
+  .map-panel.is-world .map-viewport { aspect-ratio: 2.35 / 1; }
+  .map-panel.is-continent .map-viewport { aspect-ratio: 1.2 / 1; max-height: 72vh; }
+  #flat-map {
+    position: relative;
+    inset: auto;
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    height: 100%;
+  }
+  .zoom-controls {
+    position: relative;
+    left: auto;
+    top: auto;
+    transform: none;
+    align-self: center;
+    flex: none;
+    margin: 0 8px 0 10px;
+  }
+  .shelf {
+    height: auto;
+    overflow: visible;
+    border-left: none;
+    border-top: 1px solid var(--divider);
+  }
+  .shelf-inner { overflow: visible; }
+  .shelf-city-name { font-size: 30px; }
+}
 
+@media (max-width: 768px) {
+  :root { --shelf-pad: 20px; }
+  .shelf-city-name { font-size: 28px; }
+  .nav { padding: 10px 16px 4px; }
+  .map-panel.is-world .map-viewport { aspect-ratio: 2.15 / 1; }
+}
 
-    /* ─────────────────────────────────────────
-       SHELF PANEL
-    ───────────────────────────────────────── */
-    .shelf {
-      background: var(--surface);
-      display: flex; flex-direction: column;
-      height: 100%; overflow: hidden;
-      border-left: 1px solid var(--divider);
-    }
-
-    .shelf-search {
-      padding: 16px 28px;
-      border-bottom: 1px solid var(--divider);
-      flex-shrink: 0;
-    }
-    .search-input-wrap { position: relative; display: flex; align-items: center; width: 100%; }
-    .search-icon {
-      position: absolute; left: 0; width: 14px; height: 14px;
-      color: var(--text-sub); pointer-events: none; flex-shrink: 0;
-    }
-    .search-input {
-      width: 100%; padding: 6px 0 6px 22px;
-      font-family: var(--font); font-size: 12px; font-weight: 400;
-      letter-spacing: 0.04em; color: var(--text);
-      background: transparent; border: none; outline: none;
-    }
-    .search-input::placeholder { color: var(--text-sub); letter-spacing: 0.08em; }
-    .search-results {
-      position: absolute; top: calc(100% + 8px); left: 0; right: 0;
-      background: var(--surface); border: 1px solid var(--divider);
-      z-index: 50; display: none;
-    }
-    .search-results.open { display: block; }
-    .search-result-item {
-      padding: 10px 12px; cursor: pointer;
-      border-bottom: 1px solid var(--divider); transition: background 0.15s;
-    }
-    .search-result-item:last-child { border-bottom: none; }
-    .search-result-item:hover { background: var(--hover); }
-    .sr-title { font-size: 13px; font-weight: 400; color: var(--text); margin-bottom: 2px; }
-    .sr-meta  { font-size: 11px; font-weight: 400; color: var(--text-sub); }
-
-    .shelf-header { padding: 28px 28px 0; flex-shrink: 0; }
-    .shelf-city-name {
-      font-size: 36px; font-weight: 700; letter-spacing: -0.02em;
-      line-height: 1; color: var(--text); margin-bottom: 8px;
-    }
-    .shelf-era-range {
-      font-size: 13px; font-weight: 400; font-style: italic;
-      color: var(--text-sub); margin-bottom: 20px;
-    }
-    .shelf-meta {
-      display: flex; gap: 24px; padding-bottom: 22px;
-    }
-    .shelf-meta-item { display: flex; flex-direction: column; gap: 3px; }
-    .shelf-meta-val { font-size: 18px; font-weight: 400; line-height: 1; color: var(--text); }
-    .shelf-meta-key { font-size: 10px; font-weight: 400; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-sub); }
-
-    .shelf-filters {
-      padding: 16px 28px 0;
-      flex-shrink: 0;
-    }
-    .era-chips {
-      display: flex;
-      gap: 6px;
-      padding-bottom: 24px;
-    }
-    .era-chip {
-      font-family: var(--font);
-      font-size: 11px;
-      font-weight: 400;
-      letter-spacing: 0.07em;
-      text-transform: uppercase;
-      color: var(--text-sub);
-      background: transparent;
-      border: 1px solid var(--divider);
-      padding: 5px 14px;
-      cursor: pointer;
-      transition: color 0.15s, background 0.15s, border-color 0.15s;
-      white-space: nowrap;
-    }
-    .era-chip:hover {
-      color: var(--text);
-      border-color: var(--accent-dk);
-    }
-    .era-chip.active {
-      color: var(--text);
-      background: var(--accent);
-      border-color: var(--accent-dk);
-    }
-
-    .shelf-inner {
-      flex: 1; overflow-y: auto; overflow-x: hidden;
-      padding: 0 28px 48px;
-      scrollbar-width: thin; scrollbar-color: var(--divider) transparent;
-      transition: opacity 0.28s ease;
-    }
-    .shelf-inner.fading { opacity: 0; }
-    .shelf-inner::-webkit-scrollbar { width: 4px; }
-    .shelf-inner::-webkit-scrollbar-track { background: transparent; }
-    .shelf-inner::-webkit-scrollbar-thumb { background: var(--divider); }
-
-    .shelf-section-label {
-      font-size: 14px; font-weight: 400; letter-spacing: 0.22em;
-      text-transform: uppercase; color: var(--text-sub);
-      padding-top: 24px; padding-bottom: 14px;
-    }
-    .book-list { list-style: none; }
-    .book-item {
-      padding: 16px 28px; margin: 0 -28px;
-      border-bottom: 1px solid var(--divider);
-      cursor: pointer; transition: background 0.15s;
-    }
-    .book-item:first-child { border-top: 1px solid var(--divider); }
-    .book-item:hover { background: var(--hover); }
-
-
-
-    .empty-state {
-      padding: 24px 0 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      list-style: none;
-    }
-    .empty-state-msg {
-      font-size: 13px;
-      font-weight: 400;
-      color: var(--text-sub);
-    }
-
-
-
-
-
-    .shelf-header-inner { transition: opacity 0.28s ease; }
-    .shelf-header-inner.fading { opacity: 0; }
-
-    /* ─────────────────────────────────────────
-       RESPONSIVE
-    ───────────────────────────────────────── */
-
-    /* ── Tablet (≤1024px): narrow shelf ── */
-    @media (max-width: 1024px) {
-      :root { --shelf-w: 380px; }
-      .shelf-city-name { font-size: 28px; }
-      .shelf-header { padding: 22px 22px 0; }
-      .shelf-inner { padding: 0 22px 40px; }
-      .book-item { padding: 15px 22px; margin: 0 -22px; }
-      .shelf-search { padding: 14px 22px; }
-      .shelf-filters { padding: 12px 22px 0; }
-      .shelf-breadcrumb { padding: 8px 22px; }
-      .city-group-header { padding: 14px 22px 8px; margin: 0 -22px; }
-    }
-
-    /* ── Mobile (≤768px): stacked layout ── */
-    @media (max-width: 768px) {
-      :root {
-        --nav-h: 52px;
-        --shelf-w: 100%;
-      }
-
-      html, body { overflow: auto; height: auto; }
-
-      /* Stack map above shelf */
-      .app {
-        display: flex;
-        flex-direction: column;
-        height: auto;
-        min-height: 100vh;
-        padding-top: var(--nav-h);
-      }
-
-      /* Map takes upper 50% of viewport */
-      .map-panel {
-        height: 50vh;
-        min-height: 280px;
-        flex-shrink: 0;
-      }
-
-      /* Shelf fills remaining space naturally */
-      .shelf {
-        height: auto;
-        min-height: 50vh;
-        border-left: none;
-        border-top: 1px solid var(--divider);
-        overflow: visible;
-      }
-      .shelf-inner { overflow-y: visible; }
-
-      /* Nav: hide continent bar, keep wordmark + approach link */
-      .nav { padding: 0 20px; }
-      .nav-continents {
-        position: static;
-        transform: none;
-        display: none; /* hidden on mobile — continent switching via map only */
-      }
-
-      /* Shelf header tighter */
-      .shelf-header { padding: 20px 20px 0; }
-      .shelf-city-name { font-size: 26px; }
-      .shelf-era-range { margin-bottom: 14px; }
-      .shelf-meta { gap: 20px; padding-bottom: 18px; }
-
-      /* Filters */
-      .shelf-filters { padding: 12px 20px 0; }
-      .era-chips { gap: 5px; flex-wrap: wrap; }
-      .era-chip { padding: 5px 11px; font-size: 10px; }
-
-      /* Breadcrumb */
-      .shelf-breadcrumb { padding: 8px 20px; }
-
-      /* Book list */
-      .shelf-inner { padding: 0 20px 40px; }
-      .book-item { padding: 16px 20px; margin: 0 -20px; }
-      .city-group-header { padding: 14px 20px 8px; margin: 0 -20px; }
-
-      /* Search */
-      .shelf-search { padding: 14px 20px; }
-
-      /* Zoom controls — keep bottom-right but slightly smaller */
-      .zoom-btn { width: 30px; height: 30px; font-size: 15px; }
-
-      /* Expand panels — constrain height */
-      .book-item.open .book-expand { max-height: 400px; }
-    }
-
-    /* ── Small mobile (≤480px) ── */
-    @media (max-width: 480px) {
-      .map-panel { height: 45vh; min-height: 240px; }
-      .shelf-city-name { font-size: 22px; }
-      .shelf-meta-val { font-size: 16px; }
-      .era-chip { padding: 4px 10px; }
-    }
-
-    /* ── Breadcrumb (city view only) ── */
-    .shelf-breadcrumb {
-      display: none;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 28px;
-      border-bottom: 1px solid var(--divider);
-      flex-shrink: 0;
-    }
-    .shelf-breadcrumb.visible { display: flex; }
-    .breadcrumb-back {
-      font-family: var(--font);
-      font-size: 11px;
-      font-weight: 400;
-      letter-spacing: 0.06em;
-      color: var(--text-sub);
-      background: none;
-      border: none;
-      cursor: pointer;
-      padding: 0;
-      transition: color 0.15s;
-    }
-    .breadcrumb-back:hover { color: var(--text); }
-    .breadcrumb-sep { color: var(--divider); }
-    .breadcrumb-city { font-size: 11px; font-weight: 400; color: var(--text); letter-spacing: 0.06em; }
-
-    /* ── City group header (country view) ── */
-    .city-group-header {
-      list-style: none;
-      padding: 16px 28px 8px;
-      margin: 0 -28px;
-      font-size: 14px;
-      font-weight: 600;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: var(--text-sub);
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      transition: color 0.15s;
-    }
-    .city-group-header:hover { color: var(--text); }
-    .city-group-count {
-      font-size: 10px;
-      font-weight: 400;
-      letter-spacing: 0.06em;
-    }
-
-    /* ── Book item expand/collapse ── */
-    .book-title { font-size: 16px; font-weight: 400; color: var(--text); margin-bottom: 4px; line-height: 1.3; }
-    .book-meta-row { display: flex; flex-direction: column; gap: 3px; }
-    .book-author-year { font-size: 12px; font-weight: 400; color: var(--text-sub); }
-    .book-neighborhood { font-size: 11px; font-weight: 400; color: var(--text-sub); }
-    .book-item-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-    }
-    .book-item-toggle {
-      font-size: 18px;
-      color: var(--text-sub);
-      flex-shrink: 0;
-      margin-top: 2px;
-      transition: transform 0.2s ease, color 0.15s;
-      line-height: 1;
-    }
-    .book-item.open .book-item-toggle {
-      transform: rotate(180deg);
-      color: var(--text);
-    }
-    .book-expand {
-      overflow: hidden;
-      max-height: 0;
-      transition: max-height 0.3s ease, opacity 0.25s ease;
-      opacity: 0;
-    }
-    .book-item.open .book-expand {
-      max-height: 300px;
-      opacity: 1;
-    }
-    .book-expand-inner {
-      padding-top: 14px;
-    }
-    .book-synopsis {
-      font-size: 13px;
-      font-weight: 400;
-      line-height: 1.7;
-      color: var(--text);
-      margin-bottom: 14px;
-    }
-    .book-quote {
-      font-size: 13px;
-      font-weight: 400;
-      font-style: italic;
-      line-height: 1.65;
-      color: var(--text-sub);
-      padding-left: 14px;
-      border-left: 2px solid var(--accent-dk);
-    }
-  </style>
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
 </head>
 <body>
+<a class="skip-link" href="#shelf">Skip to shelf</a>
 
-  <!-- ── NAV ── -->
   <nav class="nav">
-    <span class="nav-wordmark">Strata</span>
-    <div class="nav-continents" id="continent-bar">
-      <button class="cont-btn active" data-continent="world">World</button>
-      <button class="cont-btn" data-continent="africa">Africa</button>
-      <button class="cont-btn" data-continent="asia">Asia</button>
-      <button class="cont-btn" data-continent="europe">Europe</button>
-      <button class="cont-btn" data-continent="north-america">N. America</button>
-      <button class="cont-btn" data-continent="south-america">S. America</button>
-      <button class="cont-btn" data-continent="oceania">Oceania</button>
+    <a class="nav-wordmark" id="wordmark" href="#world">Strata</a>
+    <div class="nav-continents-wrap">
+      <div class="nav-continents" id="continent-bar">
+        <button class="cont-btn active" type="button" data-continent="world" aria-pressed="true">World</button>
+        <button class="cont-btn" type="button" data-continent="africa" aria-pressed="false">Africa</button>
+        <button class="cont-btn" type="button" data-continent="asia" aria-pressed="false">Asia</button>
+        <button class="cont-btn" type="button" data-continent="europe" aria-pressed="false">Europe</button>
+        <button class="cont-btn" type="button" data-continent="north-america" aria-pressed="false">N. America</button>
+        <button class="cont-btn" type="button" data-continent="south-america" aria-pressed="false">S. America</button>
+        <button class="cont-btn" type="button" data-continent="oceania" aria-pressed="false">Oceania</button>
+      </div>
+      <button class="cont-more" id="cont-more" type="button" aria-label="More continents" hidden>›</button>
     </div>
     <div class="nav-right">
       <a href="approach.html">Approach</a>
     </div>
   </nav>
 
-  <!-- ── APP SHELL ── -->
-  <div class="app">
-
-    <!-- ══ MAP PANEL ══ -->
-    <div class="map-panel">
-
-      <!-- Flat SVG map -->
-      <div class="map-viewport">
-        <svg id="flat-map" xmlns="http://www.w3.org/2000/svg"></svg>
-
-        <!-- Loading skeleton -->
+  <main class="app" id="main">
+    <div class="map-panel is-world">
+      <div class="map-viewport" role="region" aria-label="Map">
+        <svg id="flat-map" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Cities and countries"></svg>
         <div class="map-loading" id="map-loading">
           <div class="map-loading-bar-wrap">
             <div class="map-loading-bar"></div>
@@ -637,94 +708,77 @@
           </div>
           <div class="map-loading-label">Loading map</div>
         </div>
-
-        <div class="map-coming-soon" id="map-coming-soon">
-          <div class="map-coming-soon-label">Coming Soon</div>
-          <div class="map-coming-soon-sub">Literary geography for this region is in progress.</div>
-        </div>
-
         <div class="zoom-controls">
-          <button class="zoom-btn" id="zoom-in"  aria-label="Zoom in">+</button>
-          <button class="zoom-btn" id="zoom-out" aria-label="Zoom out">−</button>
-          <button class="zoom-btn" id="zoom-reset" aria-label="Reset view">↺</button>
+          <button class="zoom-btn" id="zoom-in" type="button" aria-label="Zoom in">+</button>
+          <button class="zoom-btn" id="zoom-out" type="button" aria-label="Zoom out">−</button>
+          <button class="zoom-btn" id="zoom-reset" type="button" aria-label="Reset view">↺</button>
         </div>
       </div>
+    </div>
 
-    </div><!-- /map-panel -->
-
-    <!-- ══ SHELF PANEL ══ -->
-    <aside class="shelf">
-
-      <!-- Search -->
+    <section class="shelf" id="shelf" aria-labelledby="shelf-city-name">
       <div class="shelf-search">
+        <label class="search-label" for="search-input">Search</label>
         <div class="search-input-wrap">
-          <svg class="search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <svg class="search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
             <circle cx="6.5" cy="6.5" r="4.5"/>
             <line x1="10" y1="10" x2="14" y2="14"/>
           </svg>
-          <input class="search-input" id="search-input" type="text"
-            placeholder="Search title, author, neighbourhood…" autocomplete="off">
-          <div class="search-results" id="search-results"></div>
+          <input class="search-input" id="search-input" type="search"
+            role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list"
+            placeholder="Title, author, city, or country" autocomplete="off">
+          <div class="search-results" id="search-results" role="listbox" aria-label="Search results"></div>
         </div>
       </div>
 
-      <!-- Header -->
       <div class="shelf-header">
         <div class="shelf-header-inner" id="shelf-header-inner">
-          <div class="shelf-city-name" id="shelf-city-name">United States of America</div>
-          <div class="shelf-era-range" id="shelf-era-range">Mid 20th century</div>
+          <h1 class="shelf-city-name" id="shelf-city-name">World</h1>
+          <p class="shelf-dek" id="shelf-dek">A map of cities through the books written in them. Choose a city to open its shelf.</p>
+          <p class="shelf-era-range" id="shelf-era-range" hidden></p>
           <div class="shelf-meta">
             <div class="shelf-meta-item">
-              <span class="shelf-meta-val" id="shelf-works">9</span>
-              <span class="shelf-meta-key">Works</span>
+              <span class="shelf-meta-val" id="shelf-works">—</span>
+              <span class="shelf-meta-key" id="shelf-works-key">Works</span>
             </div>
             <div class="shelf-meta-item">
-              <span class="shelf-meta-val" id="shelf-eras">3</span>
-              <span class="shelf-meta-key">Eras</span>
+              <span class="shelf-meta-val" id="shelf-eras">—</span>
+              <span class="shelf-meta-key" id="shelf-eras-key">Eras</span>
             </div>
             <div class="shelf-meta-item">
-              <span class="shelf-meta-val" id="shelf-locations">40+</span>
-              <span class="shelf-meta-key">Locations</span>
+              <span class="shelf-meta-val" id="shelf-locations">—</span>
+              <span class="shelf-meta-key" id="shelf-locations-key">Locations</span>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Breadcrumb (visible in city view when parent country has siblings) -->
-      <div class="shelf-breadcrumb" id="shelf-breadcrumb">
-        <button class="breadcrumb-back" id="breadcrumb-back">← All cities</button>
-        <span class="breadcrumb-sep">/</span>
-        <span class="breadcrumb-city" id="breadcrumb-city"></span>
-      </div>
+      <nav class="shelf-breadcrumb" id="shelf-breadcrumb" aria-label="Place" hidden></nav>
 
-      <!-- Era filter -->
       <div class="shelf-filters">
-        <div class="era-chips">
-          <button class="era-chip active" data-era="all">All</button>
-          <button class="era-chip" data-era="0">Pre-1920</button>
-          <button class="era-chip" data-era="1">Mid 20th C.</button>
-          <button class="era-chip" data-era="2">Contemporary</button>
+        <p class="era-note" id="era-note">Filter by era.</p>
+        <div class="era-chips" role="group" aria-labelledby="era-note">
+          <button class="era-chip active" type="button" data-era="all" aria-pressed="true">All</button>
+          <button class="era-chip" type="button" data-era="0" aria-pressed="false">Pre-1920</button>
+          <button class="era-chip" type="button" data-era="1" aria-pressed="false">Mid 20th C.</button>
+          <button class="era-chip" type="button" data-era="2" aria-pressed="false">Contemporary</button>
         </div>
       </div>
 
-      <!-- Book list -->
-      <div class="shelf-inner" id="shelf-inner">
-        <div class="shelf-section-label">Works in this era</div>
-        <ul class="book-list" id="book-list"></ul>
-      </div>
-
-    </aside>
-  </div>
+      <div class="shelf-inner" id="shelf-inner"></div>
+    </section>
+  </main>
 
   <script>
   /* ══════════════════════════════════════════════════
      DATA
   ══════════════════════════════════════════════════ */
 
-  /* era index: 0 = 1880–1910 · 1 = 1920–1945 · 2 = 1950–1980 */
+  /* Stored era index: 0 Pre-1920, 1 Mid 20th C., 2 Contemporary. Not a strict publication or setting range. */
   const cityData = {
     "Abidjan": {
       lat: 5.319, lng: -4.0695,
+      country: "Côte d'Ivoire",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "Life in Yopougon goes on, whatever they say.", attr: "Abouet — Aya de Yopougon, 2005" },
@@ -734,6 +788,7 @@
     },
     "Akure": {
       lat: 7.2526, lng: 5.1939,
+      country: "Nigeria",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "A man who catches a fish is never sad.", attr: "Obioma — The Fishermen, 2015" },
@@ -743,6 +798,7 @@
     },
     "Algiers": {
       lat: 36.7372, lng: 3.1049,
+      country: "Algeria",
       era: "Mid–Late 20th century",
       works: 1, locations: "—",
       quote: { text: "Mother died today. Or maybe yesterday, I don't know.", attr: "Camus — L'Étranger, 1942" },
@@ -752,6 +808,7 @@
     },
     "Berkshire": {
       lat: 51.4543, lng: -1.0012,
+      country: "United Kingdom",
       era: "Early 20th century",
       works: 1, locations: "—",
       quote: { text: "A day that is just a day, and yet contains everything.", attr: "Swift — Mothering Sunday, 2016" },
@@ -761,6 +818,7 @@
     },
     "Buenos Aires": {
       lat: -34.5731, lng: -58.4232,
+      country: "Argentina",
       era: "Mid–Late 20th century",
       works: 2, locations: "—",
       quote: { text: "Time forks perpetually toward innumerable futures.", attr: "Borges — Ficciones, 1944" },
@@ -771,6 +829,7 @@
     },
     "Bujumbura": {
       lat: -3.3869, lng: 29.36,
+      country: "Burundi",
       era: "Mid–Late 20th century",
       works: 1, locations: "—",
       quote: { text: "My country is a small thing that breaks.", attr: "Faye — Petit Pays, 2016" },
@@ -780,6 +839,7 @@
     },
     "Edinburgh": {
       lat: 55.9462, lng: -3.1877,
+      country: "United Kingdom",
       era: "Mid–Late 20th century",
       works: 1, locations: "—",
       quote: { text: "For those who like that sort of thing, that is the sort of thing they like.", attr: "Spark — Miss Jean Brodie, 1961" },
@@ -789,6 +849,7 @@
     },
     "Ibadan": {
       lat: 7.3964, lng: 3.9167,
+      country: "Nigeria",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "A woman who is not in her husband's house is nobody.", attr: "Shoneyin — Baba Segi's Wives, 2010" },
@@ -798,6 +859,7 @@
     },
     "Jackson": {
       lat: 32.2988, lng: -90.1848,
+      country: "United States of America",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "My parents never seemed to know what their lives meant.", attr: "Ford — Between Them, 2017" },
@@ -807,6 +869,7 @@
     },
     "Istanbul": {
       lat: 41.0369, lng: 28.985,
+      country: "Turkey",
       era: "Multiple eras",
       works: 2, locations: "—",
       quote: { text: "Istanbul is the city that has made me who I am.", attr: "Tanpınar — A Mind at Peace, 1949" },
@@ -817,6 +880,7 @@
     },
     "Kigali": {
       lat: -1.9441, lng: 30.0619,
+      country: "Rwanda",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "Memory is a wound that never fully heals.", attr: "Faye — Jacaranda, 2024" },
@@ -826,6 +890,7 @@
     },
     "Kinshasa": {
       lat: -4.3247, lng: 15.3221,
+      country: "Democratic Republic of the Congo",
       era: "Mid–Late 20th century",
       works: 1, locations: "—",
       quote: { text: "We came from Bethlehem, Georgia bearing Betty Crocker cake mixes into the jungle.", attr: "Kingsolver — The Poisonwood Bible, 1998" },
@@ -835,6 +900,7 @@
     },
     "Kingston": {
       lat: 17.9957, lng: -76.7936,
+      country: "Jamaica",
       era: "Mid–Late 20th century",
       works: 1, locations: "—",
       quote: { text: "The living do not know that the dead walk among them.", attr: "James — A Brief History of Seven Killings, 2014" },
@@ -844,6 +910,7 @@
     },
     "London": {
       lat: 51.5495, lng: -0.2202,
+      country: "United Kingdom",
       era: "Multiple eras",
       works: 5, locations: "—",
       quote: { text: "England, home and beauty — but whose home?", attr: "Smith — White Teeth, 2000" },
@@ -857,6 +924,7 @@
     },
     "Los Angeles": {
       lat: 34.0545, lng: -118.247,
+      country: "United States of America",
       era: "Early 20th century",
       works: 1, locations: "—",
       quote: { text: "I was twenty years old, I was broke, I was hungry.", attr: "Fante — Ask the Dust, 1939" },
@@ -866,6 +934,7 @@
     },
     "Madrid": {
       lat: 40.4245, lng: -3.7038,
+      country: "Spain",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "No one here is normal except you, and you're not even from Spain.", attr: "Wolff — The Polyglot Lovers, 2016" },
@@ -875,6 +944,7 @@
     },
     "Marseille": {
       lat: 43.3209, lng: 5.3765,
+      country: "France",
       era: "Multiple eras",
       works: 3, locations: "—",
       quote: { text: "The Mediterranean is not a postcard. It's a wound.", attr: "Izzo — Total Khéops, 1995" },
@@ -886,6 +956,7 @@
     },
     "Matsuyama": {
       lat: 33.8416, lng: 132.7657,
+      country: "Japan",
       era: "Early 20th century",
       works: 1, locations: "—",
       quote: { text: "I am a stranger here, and this town knows it.", attr: "Sōseki — Botchan, 1906" },
@@ -895,6 +966,7 @@
     },
     "Montréal": {
       lat: 45.4913, lng: -73.5636,
+      country: "Canada",
       era: "Early–Late 20th century",
       works: 2, locations: "—",
       quote: { text: "In Montréal the snow forgives everything.", attr: "O'Neill — The Lonely Hearts Hotel, 2017" },
@@ -905,6 +977,7 @@
     },
     "Nablus": {
       lat: 32.2211, lng: 35.2544,
+      country: "Palestine",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "I am made of all the places that made me.", attr: "Abulhawa — Against the Loveless World, 2020" },
@@ -914,6 +987,7 @@
     },
     "New Ross": {
       lat: 52.3963, lng: -6.9401,
+      country: "Ireland",
       era: "Mid–Late 20th century",
       works: 1, locations: "—",
       quote: { text: "In the town of New Ross, chimneys threw out smoke which fell away and drifted off in hairy, drawn-out strings before disappearing along the quays.", attr: "Keegan — Small Things Like These, 2021" },
@@ -923,6 +997,7 @@
     },
     "New York": {
       lat: 40.7549, lng: -73.984,
+      country: "United States of America",
       era: "Multiple eras",
       works: 6, locations: "—",
       quote: { text: "I'm quite illiterate, but I read a lot.", attr: "Salinger — The Catcher in the Rye, 1951" },
@@ -937,6 +1012,7 @@
     },
     "Paris": {
       lat: 48.8646, lng: 2.2769,
+      country: "France",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "Paris is a moveable feast.", attr: "Hemingway — A Moveable Feast, 1964" },
@@ -946,6 +1022,7 @@
     },
     "Pyongyang": {
       lat: 39.0194, lng: 125.7381,
+      country: "North Korea",
       era: "Multiple eras",
       works: 2, locations: "—",
       quote: { text: "The state does not make mistakes. It only makes examples.", attr: "Bandi — The Accusation, 2014" },
@@ -956,6 +1033,7 @@
     },
     "Rio de Janeiro": {
       lat: -22.9068, lng: -43.1729,
+      country: "Brazil",
       era: "Mid–Late 20th century",
       works: 1, locations: "—",
       quote: { text: "She was inept. Inept for life.", attr: "Lispector — The Hour of the Star, 1977" },
@@ -965,6 +1043,7 @@
     },
     "Jesenice": {
       lat: 46.4366, lng: 13.9981,
+      country: "Slovenia",
       era: "Mid–Late 20th century",
       works: 1, locations: "—",
       quote: { text: "The moonlight distorted trees into shapes unknown to me. I didn't feel comfortable. I'm a city child. Neon lights and rubbish bins are my type of exterior.", attr: "Mazzini — Crumbs, 1987" },
@@ -974,6 +1053,7 @@
     },
     "Tennessee": {
       lat: 35.9251, lng: -86.8689,
+      country: "United States of America",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "Sometimes a family is just the people who show up.", attr: "Wilson — Nothing to See Here, 2019" },
@@ -983,6 +1063,7 @@
     },
     "Thebes": {
       lat: 25.7189, lng: 32.6573,
+      country: "Egypt",
       era: "Early 20th century",
       works: 1, locations: "—",
       quote: { text: "I have lived in many bodies and remembered them all.", attr: "Waltari — The Egyptian, 1945" },
@@ -992,6 +1073,7 @@
     },
     "Tokyo": {
       lat: 35.7099, lng: 139.7621,
+      country: "Japan",
       era: "Early 20th century",
       works: 1, locations: "—",
       quote: { text: "Loneliness is the price we must pay for being born in this modern world.", attr: "Sōseki — Kokoro, 1914" },
@@ -1001,6 +1083,7 @@
     },
     "Toronto": {
       lat: 43.6659, lng: -79.3965,
+      country: "Canada",
       era: "Mid–Late 20th century",
       works: 2, locations: "—",
       quote: { text: "The eye sees what it brings the power to see.", attr: "Davies — Fifth Business, 1970" },
@@ -1011,6 +1094,7 @@
     },
     "Oakland": {
       lat: 37.7338, lng: -122.2007,
+      country: "United States of America",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "There is no there there, and we are here.", attr: "Orange — There There, 2018" },
@@ -1020,6 +1104,7 @@
     },
     "Dublin": {
       lat: 53.3498, lng: -6.2603,
+      country: "Ireland",
       era: "Early 20th century",
       works: 2, locations: "—",
       quote: { text: "His soul swooned slowly as he heard the snow falling faintly through the universe.", attr: "Joyce — Dubliners, 1914" },
@@ -1030,6 +1115,7 @@
     },
     "Berlin": {
       lat: 52.5219, lng: 13.4132,
+      country: "Germany",
       era: "Early 20th century",
       works: 1, locations: "—",
       quote: { text: "He stood at the Alexanderplatz and felt the city all around him.", attr: "Döblin — Berlin Alexanderplatz, 1929" },
@@ -1039,6 +1125,7 @@
     },
     "Saint Petersburg": {
       lat: 59.9343, lng: 30.3351,
+      country: "Russia",
       era: "Early 20th century",
       works: 1, locations: "—",
       quote: { text: "The city exists. It is a fact. It cannot be removed.", attr: "Bely — Petersburg, 1916" },
@@ -1048,6 +1135,7 @@
     },
     "Naples": {
       lat: 40.8686, lng: 14.3029,
+      country: "Italy",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "I was afraid of my own thoughts, my desires.", attr: "Ferrante — My Brilliant Friend, 2011" },
@@ -1057,6 +1145,7 @@
     },
     "Cairo": {
       lat: 30.0478, lng: 31.2625,
+      country: "Egypt",
       era: "Multiple eras",
       works: 4, locations: "—",
       quote: { text: "Cairo, Cairo, the mother of the world.", attr: "Mahfouz — Palace Walk, 1956" },
@@ -1069,6 +1158,7 @@
     },
     "Khartoum": {
       lat: 15.6081, lng: 32.5523,
+      country: "Sudan",
       era: "Mid–Late 20th century",
       works: 1, locations: "—",
       quote: { text: "I am from here. This is my country, the Nile and the village.", attr: "Salih — Season of Migration to the North, 1966" },
@@ -1078,6 +1168,7 @@
     },
     "Venice": {
       lat: 45.4408, lng: 12.3155,
+      country: "Italy",
       era: "Mid–Late 20th century",
       works: 1, locations: "—",
       quote: { text: "Cities, like dreams, are made of desires and fears.", attr: "Calvino — Invisible Cities, 1972" },
@@ -1087,6 +1178,7 @@
     },
     "Homs": {
       lat: 34.7308, lng: 36.7090,
+      country: "Syria",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "Every map is a story, and every story is a kind of map.", attr: "Joukhadar — The Map of Salt and Stars, 2018" },
@@ -1096,6 +1188,7 @@
     },
     "Cuernavaca": {
       lat: 18.9242, lng: -99.2216,
+      country: "Mexico",
       era: "Mid–Late 20th century",
       works: 1, locations: "—",
       quote: { text: "No se puede vivir sin amar.", attr: "Lowry — Under the Volcano, 1947" },
@@ -1105,6 +1198,7 @@
     },
     "Mexico City": {
       lat: 19.416, lng: -99.162,
+      country: "Mexico",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "We were visceral realists, which is to say, we were lost.", attr: "Bolaño — The Savage Detectives, 1998" },
@@ -1114,6 +1208,7 @@
     },
     "Santo Domingo": {
       lat: 18.4721, lng: -69.9014,
+      country: "Dominican Republic",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "Fukú americanus — the curse and the doom of the New World.", attr: "Díaz — The Brief Wondrous Life of Oscar Wao, 2007" },
@@ -1123,6 +1218,7 @@
     },
     "Lahore": {
       lat: 31.5601, lng: 74.3282,
+      country: "Pakistan",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "I am a man of two cities and no city at all.", attr: "Hamid — The Reluctant Fundamentalist, 2007" },
@@ -1132,6 +1228,7 @@
     },
     "Easter Island": {
       lat: -27.125, lng: -109.3497,
+      country: "Chile",
       era: "Mid–Late 20th century",
       works: 1, locations: "—",
       quote: { text: "What is real, and what is merely projected?", attr: "Bioy Casares — The Invention of Morel, 1940" },
@@ -1141,6 +1238,7 @@
     },
     "Cape Town": {
       lat: -33.9275, lng: 18.4184,
+      country: "South Africa",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "Cape Town is beautiful and Cape Town is a lie.", attr: "Duiker — The Quiet Violence of Dreams, 2001" },
@@ -1150,6 +1248,7 @@
     },
     "Johannesburg": {
       lat: -26.1944, lng: 28.0116,
+      country: "South Africa",
       era: "Contemporary",
       works: 2, locations: "—",
       quote: { text: "The ground here knows what we pretend to forget.", attr: "van Niekerk — Triomf, 1994" },
@@ -1160,6 +1259,7 @@
     },
     "Lagos": {
       lat: 6.4511, lng: 3.4069,
+      country: "Nigeria",
       era: "Multiple eras",
       works: 3, locations: "—",
       quote: { text: "Lagos does not sleep. It only pretends to.", attr: "Ekwensi — Jagua Nana, 1961" },
@@ -1171,6 +1271,7 @@
     },
     "Bulawayo": {
       lat: -20.1632, lng: 28.5887,
+      country: "Zimbabwe",
       era: "Mid–Late 20th century",
       works: 1, locations: "—",
       quote: { text: "The streets of Makokoba know all our stories.", attr: "Vera — Butterfly Burning, 1998" },
@@ -1180,6 +1281,7 @@
     },
     "Qolorha-by-Sea": {
       lat: -32.7167, lng: 28.3333,
+      country: "South Africa",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "The land holds the dead and the living in equal measure.", attr: "Mda — The Heart of Redness, 2000" },
@@ -1189,6 +1291,7 @@
     },
     "Benghazi": {
       lat: 32.1167, lng: 20.0667,
+      country: "Libya",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "Even the stones of this city have heard our names.", attr: "Binshatwan — The Slave Yards, 2016" },
@@ -1198,6 +1301,7 @@
     },
     "Gaborone": {
       lat: -24.6282, lng: 25.9231,
+      country: "Botswana",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "She was not afraid. She had Botswana behind her.", attr: "McCall Smith — The No. 1 Ladies' Detective Agency, 1998" },
@@ -1207,6 +1311,7 @@
     },
     "Kampala": {
       lat: 0.3476, lng: 32.5825,
+      country: "Uganda",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "The past in Uganda never quite becomes past.", attr: "Makumbi — Kintu, 2014" },
@@ -1216,6 +1321,7 @@
     },
     "Umuofia": {
       lat: 6.1498, lng: 6.7850,
+      country: "Nigeria",
       era: "Mid–Late 20th century",
       works: 1, locations: "—",
       quote: { text: "The white man is very clever. He came quietly and peaceably with his religion.", attr: "Achebe — Things Fall Apart, 1958" },
@@ -1225,6 +1331,7 @@
     },
     "Enugu": {
       lat: 6.4403, lng: 7.4943,
+      country: "Nigeria",
       era: "Contemporary",
       works: 2, locations: "—",
       quote: { text: "The thing that amazed me was how quickly things can fall apart.", attr: "Adichie — Half of a Yellow Sun, 2006" },
@@ -1235,6 +1342,7 @@
     },
     "Umuahia": {
       lat: 5.5320, lng: 7.4860,
+      country: "Nigeria",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "A town knows all its secrets. It just decides what to forget.", attr: "Emezi — The Death of Vivek Oji, 2020" },
@@ -1244,6 +1352,7 @@
     },
     "Zanzibar": {
       lat: -6.1630, lng: 39.1979,
+      country: "Tanzania",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "History here is not something that happened elsewhere.", attr: "Gurnah — Afterlives, 2020" },
@@ -1253,6 +1362,7 @@
     },
     "Saint-Louis": {
       lat: 16.0324, lng: -16.5035,
+      country: "Senegal",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "The river does not forget what passes over it.", attr: "Diop — Beyond the Door of No Return, 2023" },
@@ -1262,6 +1372,7 @@
     },
     "Karoo": {
       lat: -32.2500, lng: 22.3333,
+      country: "South Africa",
       era: "Early 20th century",
       works: 1, locations: "—",
       quote: { text: "We climb, and climb, and at the top there is nothing.", attr: "Schreiner — The Story of an African Farm, 1883" },
@@ -1271,6 +1382,7 @@
     },
     "Ixopo": {
       lat: -29.8667, lng: 30.1500,
+      country: "South Africa",
       era: "Mid–Late 20th century",
       works: 1, locations: "—",
       quote: { text: "There is a lovely road that runs from Ixopo into the hills.", attr: "Paton — Cry, the Beloved Country, 1948" },
@@ -1280,6 +1392,7 @@
     },
     "Nairobi": {
       lat: -1.2864, lng: 36.8172,
+      country: "Kenya",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "The tyrant builds a tower; the people build a story.", attr: "Ngũgĩ — Wizard of the Crow, 2006" },
@@ -1289,6 +1402,7 @@
     },
     "Casablanca": {
       lat: 33.5731, lng: -7.5898,
+      country: "Morocco",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "In Casablanca, every wall has a story and every story has a djinn.", attr: "Shah — The Caliph's House, 2006" },
@@ -1298,6 +1412,7 @@
     },
     "Nakuru": {
       lat: -0.3031, lng: 36.0800,
+      country: "Kenya",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "Africa gives everything and takes everything back.", attr: "Zweig — Nowhere in Africa, 1995" },
@@ -1307,6 +1422,7 @@
     },
     "Lake Kivu": {
       lat: -1.4127, lng: 30.0619,
+      country: "Rwanda",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "The lake holds all the light and gives none of it back.", attr: "Stone — The True Sources of the Nile, 2002" },
@@ -1316,6 +1432,7 @@
     },
     "Gondar": {
       lat: 12.6075, lng: 37.4688,
+      country: "Ethiopia",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "Gondar is the city at the end of all maps.", attr: "Rufin — The Abyssinian, 1997" },
@@ -1325,6 +1442,7 @@
     },
     "Melbourne": {
       lat: -37.8136, lng: 144.9631,
+      country: "Australia",
       era: "Multiple eras",
       works: 5, locations: "—",
       quote: { text: "Carlton in the morning, the houses quiet, the days enormous.", attr: "Garner — Monkey Grip, 1977" },
@@ -1338,6 +1456,7 @@
     },
     "Sydney": {
       lat: -33.8688, lng: 151.2093,
+      country: "Australia",
       era: "Multiple eras",
       works: 9, locations: "—",
       quote: { text: "Sydney will forgive everything except honesty.", attr: "White — The Twyborn Affair, 1979" },
@@ -1355,6 +1474,7 @@
     },
     "West Coast": {
       lat: -42.4000, lng: 171.5000,
+      country: "New Zealand",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "The sea here is not gentle. It does not care who you are.", attr: "Hulme — The Bone People, 1984" },
@@ -1364,6 +1484,7 @@
     },
     "Kapiti Coast": {
       lat: -40.9000, lng: 174.8860,
+      country: "New Zealand",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "The land does not belong to us. We belong to the land.", attr: "Grace — Potiki, 1986" },
@@ -1373,6 +1494,7 @@
     },
     "Whangara": {
       lat: -38.5667, lng: 178.1167,
+      country: "New Zealand",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "The whale came from the sea, and the sea remembers.", attr: "Ihimaera — The Whale Rider, 1987" },
@@ -1382,6 +1504,7 @@
     },
     "Apia": {
       lat: -13.8333, lng: -171.7667,
+      country: "Samoa",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "In our village, nothing happens in private. Everything belongs to everyone.", attr: "Figiel — Where We Once Belonged, 1996" },
@@ -1391,6 +1514,7 @@
     },
     "Bougainville": {
       lat: -6.3167, lng: 155.4167,
+      country: "Papua New Guinea",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "Mr. Pip had come to our island to help us survive.", attr: "Jones — Mister Pip, 2006" },
@@ -1400,6 +1524,7 @@
     },
     "Fiji": {
       lat: -17.7134, lng: 178.0650,
+      country: "Fiji",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "The Pacific is not peaceful. That's the first thing you learn.", attr: "Theroux — The Happy Isles of Oceania, 1992" },
@@ -1409,6 +1534,7 @@
     },
     "Honolulu": {
       lat: 21.3099, lng: -157.8581,
+      country: "United States of America",
       era: "Mid–Late 20th century",
       works: 1, locations: "—",
       quote: { text: "The islands rose from the sea, and the sea remembered.", attr: "Michener — Hawaii, 1959" },
@@ -1418,6 +1544,7 @@
     },
     "Kalaupapa": {
       lat: 21.1900, lng: -156.9833,
+      country: "United States of America",
       era: "Contemporary",
       works: 1, locations: "—",
       quote: { text: "Kalaupapa was the end of one world and the beginning of another.", attr: "Brennert — Moloka'i, 2003" },
@@ -1504,731 +1631,1219 @@
     "Kalaupapa": "north-america",
   };
 
-  const allBooks = Object.entries(cityData).flatMap(([city, d]) =>
+const allBooks = Object.entries(cityData).flatMap(([city, d]) =>
     d.books.map(b => ({ ...b, city }))
   );
 
+  const missingCountry = Object.keys(cityData).filter(c => !cityData[c].country);
+  if (missingCountry.length) {
+    console.error('Places without a country:', missingCountry.join(', '));
+  }
+
+  const countryToCities = {};
+  Object.entries(cityData).forEach(([city, d]) => {
+    if (!d.country) return;
+    (countryToCities[d.country] ||= []).push(city);
+  });
+
+  const aliasExtras = {
+    "Côte d'Ivoire": ["Ivory Coast", "Cote d'Ivoire"],
+    "Democratic Republic of the Congo": ["Dem. Rep. Congo"],
+    "Dominican Republic": ["Dominican Rep."],
+    "Palestine": ["West Bank"],
+    "United States of America": ["United States"],
+    "Tanzania": ["United Republic of Tanzania"],
+    "North Korea": ["Dem. Rep. Korea"]
+  };
+  const geoToCountry = {};
+  Object.keys(countryToCities).forEach(name => { geoToCountry[name] = name; });
+  Object.entries(aliasExtras).forEach(([canon, aliases]) => {
+    aliases.forEach(alias => { geoToCountry[alias] = canon; });
+  });
+
+  function fold(s) {
+    return String(s || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/['’]/g, '');
+  }
+  function slug(s) {
+    return fold(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  }
+  function plural(n, one, many) { return n === 1 ? one : many; }
+  function genreLabel(g) {
+    if (!g) return '';
+    const key = g.trim().toLowerCase();
+    if (key === 'crime / noir') return 'Crime / noir';
+    if (key === 'historical') return 'Historical fiction';
+    return g.trim();
+  }
+
+  const slugToCity = {};
+  Object.keys(cityData).forEach(city => { slugToCity[slug(city)] = city; });
+  const slugToCountry = {};
+  Object.keys(countryToCities).forEach(country => { slugToCountry[slug(country)] = country; });
+
+  const contLabel = {
+    world: 'World',
+    africa: 'Africa',
+    asia: 'Asia',
+    europe: 'Europe',
+    'north-america': 'North America',
+    'south-america': 'South America',
+    oceania: 'Oceania'
+  };
+  const eraNames = ['Pre-1920', 'Mid 20th C.', 'Contemporary'];
+
+  /* Source notes only where the line was checked against a published text. */
+  const sourceNotes = {
+    "L'Étranger": "Opening line of the novel.",
+    "Dubliners": "Closing sentence of “The Dead”, shortened before “and faintly falling”.",
+    "Ulysses": "Stephen Dedalus, in the Nestor episode. The novel’s wording is “History, Stephen said, is a nightmare from which I am trying to awake.”",
+    "The Bell Jar": "The Bell Jar, chapter 20.",
+    "The Catcher in the Rye": "Holden Caulfield, chapter 3.",
+    "Things Fall Apart": "Things Fall Apart, chapter 20.",
+    "Cry, the Beloved Country": "Opening sentence of the novel.",
+    "Ficciones": "Stephen Albert, in “The Garden of Forking Paths”.",
+    "Invisible Cities": "Marco Polo to Kublai Khan, in William Weaver’s translation. The sentence continues.",
+    "Le Comte de Monte-Cristo": "Drawn from Edmond Dantès’s last letter, which says that all human wisdom will be in these two words.",
+    "Under the Volcano": "The words inscribed on the house."
+  };
+
+  const translations = {
+    "L'Étranger": {
+      synopsis: "Meursault, a Frenchman of Algeria, kills an Arab on a beach in Algiers and is put on trial — less for the murder than for his unsettling indifference. Camus sets the novel in the heat, the blinding light, and the social tensions of colonial Algeria.",
+      quote: "Mother died today. Or maybe yesterday, I don’t know.",
+      quoteLang: "fr"
+    },
+    "Petit Pays": {
+      synopsis: "A Franco-Rwandan boy grows up in the expatriate bubble of Bujumbura’s Quartier Asiatique, while the world outside tips into ethnic violence and genocide. Faye’s autobiographical novel mourns a childhood paradise swallowed by history.",
+      quote: "I thought I was exiled from my country. Coming back over the traces of my past, I understood that I was exiled from my childhood.",
+      quoteLang: "fr"
+    },
+    "Il est des hommes qui se perdront toujours": {
+      synopsis: "Karel grows up with his brother and sister in the Cité Artaud, in Marseille. All three dream of another life, far from a childhood wrecked by poverty and their father’s cruelty. Given to violent impulses, Karel fears he is becoming like him. What if, like his father, he harms the people who come too close? One day their father is found dead, murdered. Who committed this saving crime?",
+      quote: "There are places that mark you before you even have the words to say so.",
+      quoteLang: "fr"
+    },
+    "Total Khéops": {
+      synopsis: "Inspector Fabio Montale investigates the death of a childhood friend at the Vieux-Port, and finds a city steeped in organised crime, racism, and Mediterranean heat. Izzo’s trilogy made Marseille a noir landscape unlike any other in crime fiction.",
+      quote: "Marseille is not a city for tourists. Its beauty cannot be photographed. It is shared.",
+      quoteLang: "fr"
+    },
+    "Le Comte de Monte-Cristo": {
+      synopsis: "Falsely imprisoned in the Château d’If in the bay of Marseille, the sailor Edmond Dantès escapes and gives his life to an elaborate revenge on those who betrayed him. The Vieux-Port is both the point of departure and the final reckoning.",
+      quote: "All human wisdom is in these two words: wait and hope.",
+      quoteLang: "fr"
+    },
+    "La femme qui fuit": {
+      synopsis: "Barbeau-Lavalette reconstructs the life of her grandmother Suzanne Meloche — a woman who left her children to pursue art and freedom — following her from poverty in Ottawa to the radical milieu of the 1948 Refus Global in Montréal, then to Europe and into the American civil-rights movement. Written in the second person, it is an act of reconciliation as much as a biography.",
+      quote: "The woman who flees is the adventure of an explosive woman, a volcano of a woman, a tightrope walker, left at the margin of history, who crossed the century and its storms in freedom.",
+      quoteLang: "fr"
+    },
+    "Robert des noms propres": {
+      synopsis: "A girl named Plectrude grows up in a bourgeois household in Paris’s 16th arrondissement, obsessed with ballet to the point of self-destruction. Nothomb uses the city’s most gilded quarter as the setting for a story of beauty and violence.",
+      quote: "Paris is not a city, it is a world.",
+      quoteLang: "fr"
+    },
+    "Welsford": {
+      synopsis: "A retired Francophone detective is called back to Don Mills, Toronto’s first planned neighbourhood, when bones are found under the pool of a house next to the one where he grew up in the 1970s. Guilmain uses the area’s transformation, from farmland to suburban bungalows, as the backdrop of an investigation into memory, urban development, and the quiet violence of middle-class respectability.",
+      quote: "At the time, the wide farmland north of Toronto was turning, before your eyes, into residential districts. People drove around in muscle cars, and went to diners and neighbourhood cinemas.",
+      quoteLang: "fr"
+    },
+    "Under the Volcano": {
+      quote: "One cannot live without loving.",
+      quoteLang: "es"
+    }
+  };
 
   /* ══════════════════════════════════════════════════
-     FLAT MAP — SVG + GeoJSON
-  ══════════════════════════════════════════════════ */
-  /* ══════════════════════════════════════════════════
-     CONTINENT CONFIG
+     MAP
   ══════════════════════════════════════════════════ */
   const continentConfig = {
-    'world':         { bbox: [-170, -58, 180, 75],  available: true  },
-    'europe':        { bbox: [-25,  34,  45,  72],  available: true  },
-    'north-america': { bbox: [-170,  7,  -50, 84],  available: true  },
-    'south-america': { bbox: [-82,  -56,  -34, 13], available: true  },
-    'africa':        { bbox: [-20,  -36,   52, 45], available: true  },
-    'asia':          { bbox: [25,    -10, 150, 78],  available: true  },
-    'oceania':       { bbox: [110,  -48,  180, 22], available: true  },
+    'world':         { bbox: [-170, -58, 180, 75] },
+    'europe':        { bbox: [-25, 34, 45, 72] },
+    'north-america': { bbox: [-170, 7, -50, 84] },
+    'south-america': { bbox: [-130, -58, -32, 14] },
+    'africa':        { bbox: [-20, -36, 52, 45] },
+    'asia':          { bbox: [25, -10, 150, 78] },
+    'oceania':       { bbox: [108, -50, 200, 8] }
+  };
+
+  const continentCountries = {
+    'europe': [
+      'Albania','Andorra','Austria','Belarus','Belgium','Bosnia and Herzegovina','Bosnia and Herz.',
+      'Bulgaria','Croatia','Cyprus','N. Cyprus','Czech Republic','Czech Rep.','Czechia','Denmark','Estonia','Finland',
+      'France','Germany','Greece','Hungary','Iceland','Ireland','Italy','Kosovo','Latvia','Liechtenstein','Lithuania',
+      'Luxembourg','Malta','Moldova','Monaco','Montenegro','Netherlands','North Macedonia','Macedonia','Norway','Poland',
+      'Portugal','Romania','Russia','San Marino','Serbia','Slovakia','Slovenia','Spain','Sweden','Switzerland','Ukraine',
+      'United Kingdom','Vatican'
+    ],
+    'africa': [
+      'Algeria','Angola','Benin','Botswana','Burkina Faso','Burundi','Cameroon','Cape Verde','Cabo Verde',
+      'Central African Republic','Central African Rep.','Chad','Comoros','Democratic Republic of the Congo',
+      'Dem. Rep. Congo','Republic of Congo','Republic of the Congo','Congo','Djibouti','Egypt','Equatorial Guinea',
+      'Eq. Guinea','Eritrea','Eswatini','eSwatini','Swaziland','Ethiopia','Gabon','Gambia','The Gambia','Ghana','Guinea',
+      'Guinea-Bissau',"Cote d'Ivoire","Côte d'Ivoire",'Ivory Coast','Kenya','Lesotho','Liberia','Libya','Madagascar',
+      'Malawi','Mali','Mauritania','Mauritius','Morocco','Mozambique','Namibia','Niger','Nigeria','Rwanda','Senegal',
+      'Seychelles','Sierra Leone','Somalia','Somaliland','South Africa','South Sudan','S. Sudan','Sudan','Tanzania','Togo',
+      'Tunisia','Uganda','W. Sahara','Western Sahara','Zambia','Zimbabwe'
+    ],
+    'asia': [
+      'Afghanistan','Armenia','Azerbaijan','Bahrain','Bangladesh','Bhutan','Brunei','Cambodia','China','Cyprus','N. Cyprus',
+      'Georgia','India','Indonesia','Iran','Iraq','Israel','Japan','Jordan','Kazakhstan','Kuwait','Kyrgyzstan','Laos',
+      'Lebanon','Malaysia','Maldives','Mongolia','Myanmar','Nepal','North Korea','Dem. Rep. Korea','Oman','Pakistan',
+      'Palestine','Palestinian Territory','West Bank','Gaza','Philippines','Qatar','Saudi Arabia','Singapore','South Korea',
+      'Republic of Korea','Sri Lanka','Syria','Taiwan','Tajikistan','Thailand','Timor-Leste','East Timor','Turkey',
+      'Turkmenistan','United Arab Emirates','Uzbekistan','Vietnam','Yemen'
+    ],
+    'north-america': [
+      'Antigua and Barbuda','Bahamas','Barbados','Belize','Canada','Costa Rica','Cuba','Dominica','Dominican Republic',
+      'Dominican Rep.','El Salvador','Grenada','Guatemala','Haiti','Honduras','Jamaica','Mexico','Nicaragua','Panama',
+      'Saint Kitts and Nevis','Saint Lucia','Saint Vincent and the Grenadines','Trinidad and Tobago','United States of America'
+    ],
+    'south-america': [
+      'Argentina','Bolivia','Brazil','Chile','Colombia','Ecuador','Guyana','Paraguay','Peru','Suriname','Uruguay','Venezuela'
+    ],
+    'oceania': [
+      'Australia','Fiji','New Zealand','Palau','Papua New Guinea','Samoa','Solomon Is.','Solomon Islands','Vanuatu'
+    ]
   };
 
   const svg = document.getElementById('flat-map');
+  const mapVp = document.querySelector('.map-viewport');
+  const mapPanel = document.querySelector('.map-panel');
   let activeContinent = 'world';
-  let activeEraFilter = null; // null = all eras
-  let activeCity      = 'New York';
-  let geoFeatures     = [];
+  let activeEraFilter = null;
+  let activeCity = null;
+  let activeCountry = null;
+  let geoFeatures = [];
+  let applyingHash = false;
+  let booted = false;
+  let bookSeq = 0;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* SVG layers — wrapped in a zoomGroup so we can scale without re-projecting */
-  const zoomGroup = document.createElementNS('http://www.w3.org/2000/svg','g');
-  const landLayer = document.createElementNS('http://www.w3.org/2000/svg','g');
-  const pinLayer  = document.createElementNS('http://www.w3.org/2000/svg','g');
+  const zoomGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  const landLayer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  const pinLayer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
   zoomGroup.appendChild(landLayer);
   zoomGroup.appendChild(pinLayer);
   svg.appendChild(zoomGroup);
 
-  /* ── Country → continent membership ── */
-  const continentCountries = {
-    'europe': [
-      'Albania','Andorra','Austria','Belarus','Belgium',
-      'Bosnia and Herzegovina','Bosnia and Herz.',
-      'Bulgaria','Croatia','Cyprus','N. Cyprus',
-      'Czech Republic','Czech Rep.','Czechia',
-      'Denmark','Estonia','Finland',
-      'France','Germany','Greece','Hungary','Iceland','Ireland','Italy','Kosovo',
-      'Latvia','Liechtenstein','Lithuania','Luxembourg','Malta',
-      'Moldova','Monaco','Montenegro','Netherlands',
-      'North Macedonia','Macedonia',
-      'Norway','Poland','Portugal',
-      'Romania','Russia','San Marino','Serbia','Slovakia','Slovenia','Spain',
-      'Sweden','Switzerland','Ukraine','United Kingdom','Vatican',
-    ],
-    'africa': [
-      'Algeria','Angola','Benin','Botswana','Burkina Faso','Burundi','Cameroon',
-      'Cape Verde','Cabo Verde',
-      'Central African Republic','Central African Rep.',
-      'Chad','Comoros',
-      'Democratic Republic of the Congo','Democratic Republic of Congo',
-      'Dem. Rep. Congo','Congo, Dem. Rep.',
-      'Republic of Congo','Republic of the Congo','Congo','Congo, Rep.',
-      'Djibouti','Egypt',
-      'Equatorial Guinea','Eq. Guinea',
-      'Eritrea','Eswatini','eSwatini','Swaziland',
-      'Ethiopia','Gabon','Gambia','The Gambia','Ghana','Guinea','Guinea-Bissau',
-      "Cote d'Ivoire","Côte d'Ivoire",'Ivory Coast',
-      'Kenya','Lesotho','Liberia','Libya','Madagascar','Malawi',
-      'Mali','Mauritania','Mauritius','Morocco','Mozambique','Namibia',
-      'Niger','Nigeria','Rwanda',
-      'São Tomé and Príncipe','Sao Tome and Principe',
-      'Senegal','Seychelles','Sierra Leone','Somalia','Somaliland',
-      'South Africa',
-      'South Sudan','S. Sudan',
-      'Sudan','Tanzania',
-      'Togo','Tunisia','Uganda','W. Sahara','Western Sahara',
-      'Zambia','Zimbabwe',
-    ],
-    'asia': [
-      'Afghanistan','Armenia','Azerbaijan','Bahrain','Bangladesh','Bhutan','Brunei',
-      'Cambodia','China','Cyprus','N. Cyprus','Georgia','India','Indonesia','Iran','Iraq',
-      'Israel','Japan','Jordan','Kazakhstan','Kuwait','Kyrgyzstan','Laos','Lebanon',
-      'Malaysia','Maldives','Mongolia','Myanmar','Nepal',
-      'North Korea','Dem. Rep. Korea',
-      'Oman','Pakistan',
-      'Palestinian Territory','West Bank','Gaza',
-      'Philippines','Qatar','Saudi Arabia',
-      'Singapore',
-      'South Korea','Republic of Korea',
-      'Sri Lanka','Syria','Taiwan','Tajikistan',
-      'Thailand','Timor-Leste','East Timor',
-      'Turkey','Turkmenistan','United Arab Emirates',
-      'Uzbekistan','Vietnam','Yemen',
-    ],
-    'north-america': [
-      'Antigua and Barbuda','Bahamas','Barbados','Belize','Canada','Costa Rica',
-      'Cuba','Dominica','Dominican Republic','Dominican Rep.',
-      'El Salvador','Grenada','Guatemala',
-      'Haiti','Honduras','Jamaica','Mexico','Nicaragua','Panama',
-      'Puerto Rico',
-      'Saint Kitts and Nevis','Saint Lucia','Saint Vincent and the Grenadines',
-      'Trinidad and Tobago','United States of America',
-    ],
-    'south-america': [
-      'Argentina','Bolivia','Brazil','Chile','Colombia','Ecuador',
-      'Guyana','Fr. Guiana',
-      'Paraguay','Peru','Suriname','Uruguay','Venezuela',
-    ],
-    'oceania': [
-      'Australia','Fiji','Kiribati','Marshall Islands','Micronesia','Nauru',
-      'New Zealand','Palau','Papua New Guinea','Samoa','Solomon Islands',
-      'Tonga','Tuvalu','Vanuatu',
-    ],
-  };
-
-  /* Projection — equirectangular for all views */
-  function makeProjection(bbox, W, H) {
-    const [minLng, minLat, maxLng, maxLat] = bbox;
-    const pad = 36;
-    const scX = (W - pad * 2) / (maxLng - minLng);
-    const scY = (H - pad * 2) / (maxLat  - minLat);
-    const sc  = Math.min(scX, scY);
-    const ox  = (W - (maxLng - minLng) * sc) / 2;
-    const oy  = (H - (maxLat  - minLat) * sc) / 2;
-    return (lng, lat) => [
-      ox + (lng - minLng) * sc,
-      oy + (maxLat - lat) * sc
-    ];
+  function lngFor(continent, lng) {
+    if (continent === 'oceania' && lng < 0) return lng + 360;
+    return lng;
   }
 
-  function toPath(rings, proj) {
+  function makeProjection(bbox, W, H) {
+    const [minLng, minLat, maxLng, maxLat] = bbox;
+    const pad = W < 520 ? 12 : 28;
+    const scX = (W - pad * 2) / (maxLng - minLng);
+    const scY = (H - pad * 2) / (maxLat - minLat);
+    const sc = Math.min(scX, scY);
+    const ox = (W - (maxLng - minLng) * sc) / 2;
+    const oy = (H - (maxLat - minLat) * sc) / 2;
+    return (lng, lat) => [ox + (lng - minLng) * sc, oy + (maxLat - lat) * sc];
+  }
+
+  function toPath(rings, proj, continent) {
     return rings.map(ring =>
       ring.map(([lng, lat], i) => {
-        const [x, y] = proj(lng, lat);
-        return (i === 0 ? `M` : `L`) + x.toFixed(1) + ',' + y.toFixed(1);
+        const [x, y] = proj(lngFor(continent, lng), lat);
+        return (i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1);
       }).join(' ') + 'Z'
     ).join(' ');
   }
 
+  function drawingRect() {
+    const r = svg.getBoundingClientRect();
+    if (r.width > 8 && r.height > 8) return r;
+    return mapVp.getBoundingClientRect();
+  }
+
   function renderMap(continent) {
-    const vp   = svg.parentElement;
-    const W    = vp.getBoundingClientRect().width  || vp.offsetWidth  || 800;
-    const H    = vp.getBoundingClientRect().height || vp.offsetHeight || 500;
-    const isWorld = continent === 'world';
+    const box = drawingRect();
+    const W = box.width || 800;
+    const H = box.height || 500;
     const proj = makeProjection(continentConfig[continent].bbox, W, H);
-    const allowed = isWorld ? null : new Set(continentCountries[continent] || []);
+    const allowed = continent === 'world' ? null : new Set(continentCountries[continent] || []);
+    const seenCountry = new Set();
 
-    /* clear land */
     while (landLayer.firstChild) landLayer.removeChild(landLayer.firstChild);
-
     geoFeatures.forEach(f => {
-      const name = f.properties.NAME || f.properties.name
-                || f.properties.ADMIN || f.properties.admin || '';
+      const name = f.properties.NAME || f.properties.name || f.properties.ADMIN || '';
       if (allowed && !allowed.has(name)) return;
-
-      const geom  = f.geometry;
-      const polys = geom.type === 'Polygon'       ? [geom.coordinates]
-                  : geom.type === 'MultiPolygon'  ?  geom.coordinates : [];
-
+      const canonical = geoToCountry[name] || '';
+      const cities = canonical ? (countryToCities[canonical] || []) : [];
+      const geom = f.geometry;
+      const polys = geom.type === 'Polygon' ? [geom.coordinates]
+        : geom.type === 'MultiPolygon' ? geom.coordinates : [];
       polys.forEach(poly => {
-        const d = toPath(poly, proj);
+        const d = toPath(poly, proj, continent);
         if (!d) return;
-        const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         path.setAttribute('d', d);
-        const hasCities = name in cityMap;
-        path.setAttribute('class', 'country-path' + (hasCities ? '' : ' country-inert'));
-        path.dataset.country = name;
-        if (hasCities) {
+        path.dataset.geo = name;
+        let cls = 'country-path';
+        if (cities.length) {
+          cls += ' has-works';
+          path.dataset.country = canonical;
+          const first = !seenCountry.has(canonical);
+          if (first) {
+            seenCountry.add(canonical);
+            path.setAttribute('role', 'button');
+            path.setAttribute('tabindex', '0');
+            path.setAttribute('aria-label', canonical + ', ' + cities.length + ' ' + plural(cities.length, 'place', 'places'));
+            path.addEventListener('keydown', e => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                selectCountry(canonical);
+              }
+            });
+          }
           path.addEventListener('click', () => {
-            selectCountry(name);
+            if (suppressClick) return;
+            selectCountry(canonical);
           });
+        } else {
+          cls += ' country-inert';
         }
+        path.setAttribute('class', cls);
         landLayer.appendChild(path);
       });
     });
-
     renderPins(continent, proj);
+    markCountries();
+    markPins();
   }
 
   function renderPins(continent, proj) {
     while (pinLayer.firstChild) pinLayer.removeChild(pinLayer.firstChild);
-
     Object.entries(cityData).forEach(([cityName, d]) => {
       if (continent !== 'world' && cityContinent[cityName] !== continent) return;
-
-      const [x, y] = proj(d.lng, d.lat);
-      const hasBooks = d.books.some(b => activeEraFilter === null || b.era === activeEraFilter);
-
-      const g = document.createElementNS('http://www.w3.org/2000/svg','g');
-      g.setAttribute('class', 'book-pin' + (hasBooks ? '' : ' hidden'));
+      const [x, y] = proj(lngFor(continent, d.lng), d.lat);
+      const show = d.books.some(b => activeEraFilter === null || b.era === activeEraFilter);
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.setAttribute('class', 'book-pin' + (show ? '' : ' hidden'));
       g.dataset.city = cityName;
+      g.setAttribute('role', 'button');
+      g.setAttribute('tabindex', show ? '0' : '-1');
+      g.setAttribute('aria-hidden', show ? 'false' : 'true');
+      g.setAttribute('aria-label', cityName + (d.country ? ', ' + d.country : ''));
+      g.setAttribute('aria-pressed', 'false');
 
-      const circle = document.createElementNS('http://www.w3.org/2000/svg','circle');
-      circle.setAttribute('cx', x);
-      circle.setAttribute('cy', y);
-      circle.setAttribute('r',  3.5);
+      const hit = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      hit.setAttribute('class', 'pin-hit');
+      hit.setAttribute('cx', x); hit.setAttribute('cy', y); hit.setAttribute('r', 20);
+      hit.setAttribute('fill', 'transparent');
 
-      const text = document.createElementNS('http://www.w3.org/2000/svg','text');
-      text.setAttribute('x', x + 9);
+      const ringBg = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      ringBg.setAttribute('class', 'pin-ring-bg');
+      ringBg.setAttribute('cx', x); ringBg.setAttribute('cy', y); ringBg.setAttribute('r', 8);
+
+      const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      ring.setAttribute('class', 'pin-ring');
+      ring.setAttribute('cx', x); ring.setAttribute('cy', y); ring.setAttribute('r', 8);
+
+      const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      dot.setAttribute('class', 'pin-dot');
+      dot.setAttribute('cx', x); dot.setAttribute('cy', y); dot.setAttribute('r', 3.5);
+
+      const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      text.setAttribute('class', 'pin-label');
+      text.setAttribute('x', x + 12);
       text.setAttribute('y', y);
       text.textContent = cityName;
 
-      g.appendChild(circle);
-      g.appendChild(text);
+      g.append(hit, ringBg, ring, dot, text);
+      g.addEventListener('click', () => { if (!suppressClick) selectCity(cityName); });
+      g.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          selectCity(cityName);
+        }
+      });
       pinLayer.appendChild(g);
-
-      g.addEventListener('click', () => selectCity(cityName));
     });
   }
 
   function refreshPins() {
-    /* try to refresh in-place; if projection changed, full re-render */
     pinLayer.querySelectorAll('.book-pin').forEach(g => {
       const d = cityData[g.dataset.city];
-      if (!d) return;
-      const show = d.books.some(b => activeEraFilter === null || b.era === activeEraFilter);
+      const show = d && d.books.some(b => activeEraFilter === null || b.era === activeEraFilter);
       g.classList.toggle('hidden', !show);
+      g.setAttribute('tabindex', show ? '0' : '-1');
+      g.setAttribute('aria-hidden', show ? 'false' : 'true');
+    });
+    updateLabels();
+  }
+
+  function markCountries() {
+    landLayer.querySelectorAll('.country-path').forEach(p => {
+      const on = !!(activeCountry && p.dataset.country === activeCountry);
+      p.classList.toggle('is-selected', on);
+      if (p.getAttribute('role') === 'button') p.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
   }
 
-  /* Country → [cities] — supports multi-city countries */
-  const countryToCities = {
-    'France':                   ['Paris', 'Marseille'],
-    'Spain':                    ['Madrid'],
-    'United Kingdom':           ['London', 'Edinburgh', 'Berkshire'],
-    'Sweden':                   ['Stockholm'],
-    'Portugal':                 ['Lisbon'],
-    'Argentina':                ['Buenos Aires'],
-    'Brazil':                   ['Rio de Janeiro'],
-    'Nigeria':                  ['Akure', 'Ibadan'],
-    'Algeria':                  ['Algiers'],
-    'Rwanda':                   ['Kigali'],
-    'Burundi':                  ['Bujumbura'],
-    "Cote d'Ivoire":            ['Abidjan'],
-    "Côte d'Ivoire":            ['Abidjan'],
-    'Ivory Coast':              ['Abidjan'],
-    'Egypt':                    ['Thebes'],
-    'Japan':                    ['Tokyo', 'Matsuyama'],
-    'Turkey':                   ['Istanbul'],
-    'United States of America': ['New York', 'Los Angeles', 'Tennessee', 'Honolulu', 'Kalaupapa'],
-    'Australia':                ['Melbourne', 'Sydney'],
-    'New Zealand':              ['West Coast', 'Kapiti Coast', 'Whangara'],
-    'Papua New Guinea':         ['Bougainville'],
-    'Samoa':                    ['Apia'],
-    'Fiji':                     ['Fiji'],
-    'Slovenia':                   ['Jesenice'],
-    'Canada':                   ['Toronto', 'Montréal'],
-    'Ireland':                  ['New Ross'],
-    'Jamaica':                  ['Kingston'],
-    'North Korea':              ['Pyongyang'],
-    'Palestinian Territory':    ['Nablus'],
-    'West Bank':                ['Nablus'],
-  };
+  function markPins() {
+    pinLayer.querySelectorAll('.book-pin').forEach(g => {
+      const on = g.dataset.city === activeCity;
+      g.classList.toggle('is-selected', on);
+      g.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    updateLabels();
+  }
 
-  /* Flat cityMap: country → first city (for hasCities check in renderMap) */
-  const cityMap = {};
-  Object.entries(countryToCities).forEach(([c, cities]) => { cityMap[c] = cities[0]; });
+  let zoomScale = 1, panX = 0, panY = 0;
+  const ZOOM_MIN = 1, ZOOM_MAX = 8;
+  let isDragging = false, dragStartX = 0, dragStartY = 0, panStartX = 0, panStartY = 0;
+  let suppressClick = false;
+  let dragMoved = false;
 
-  /* Reverse: city → country */
-  const cityToCountry = {};
-  Object.entries(countryToCities).forEach(([country, cities]) => {
-    cities.forEach(city => { if (!cityToCountry[city]) cityToCountry[city] = country; });
+  function clampScale(n) { return Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, n)); }
+
+  function applyTransform() {
+    const vp = drawingRect();
+    const cx = vp.width / 2, cy = vp.height / 2;
+    const tx = cx - zoomScale * cx + panX;
+    const ty = cy - zoomScale * cy + panY;
+    zoomGroup.setAttribute('transform', `translate(${tx},${ty}) scale(${zoomScale})`);
+    const inv = 1 / zoomScale;
+    landLayer.querySelectorAll('.country-path').forEach(p => {
+      const base = p.classList.contains('is-selected') ? 1.8 : p.classList.contains('has-works') ? 0.9 : 0.55;
+      p.style.strokeWidth = (base * inv) + 'px';
+    });
+    pinLayer.querySelectorAll('.book-pin').forEach(g => {
+      const dot = g.querySelector('.pin-dot');
+      const px = parseFloat(dot.getAttribute('cx'));
+      const py = parseFloat(dot.getAttribute('cy'));
+      g.setAttribute('transform', `translate(${px},${py}) scale(${inv}) translate(${-px},${-py})`);
+    });
+    updateLabels();
+    updateCursor();
+  }
+
+  function updateCursor() {
+    mapVp.style.cursor = zoomScale > 1 ? 'grab' : 'default';
+  }
+
+  function rectsOverlap(a, b, pad) {
+    const p = pad || 0;
+    return !(a.right + p <= b.left || b.right + p <= a.left || a.bottom + p <= b.top || b.bottom + p <= a.top);
+  }
+
+  function placeLabel(label, dot, dx, dy, anchor) {
+    const x = parseFloat(dot.getAttribute('cx'));
+    const y = parseFloat(dot.getAttribute('cy'));
+    label.setAttribute('x', x + dx);
+    label.setAttribute('y', y + dy);
+    if (anchor && anchor !== 'start') label.setAttribute('text-anchor', anchor);
+    else label.removeAttribute('text-anchor');
+  }
+
+  function updateLabels() {
+    const pins = [...pinLayer.querySelectorAll('.book-pin')].filter(g => !g.classList.contains('hidden'));
+    pins.forEach(g => {
+      const label = g.querySelector('.pin-label');
+      label.classList.remove('is-shown');
+      const dot = g.querySelector('.pin-dot');
+      placeLabel(label, dot, 14, 0, 'start');
+    });
+    const reveal = activeContinent !== 'world' || zoomScale >= 2.15;
+    const draw = drawingRect();
+    const zoomEl = document.querySelector('.zoom-controls');
+    const zoomRect = zoomEl ? zoomEl.getBoundingClientRect() : null;
+    const zoomBlocks = zoomRect && rectsOverlap(zoomRect, draw, 0) ? [zoomRect] : [];
+    const items = pins.map(g => ({
+      g,
+      label: g.querySelector('.pin-label'),
+      dot: g.querySelector('.pin-dot'),
+      city: g.dataset.city,
+      n: (cityData[g.dataset.city].books || []).length
+    }));
+    if (!reveal) {
+      const selected = items.find(it => it.city === activeCity);
+      if (selected) {
+        placeLabel(selected.label, selected.dot, 14, 0, 'start');
+        selected.label.classList.add('is-shown');
+      }
+      return;
+    }
+    items.sort((a, b) => {
+      if (a.city === activeCity) return -1;
+      if (b.city === activeCity) return 1;
+      return b.n - a.n;
+    });
+    const candidates = [[14, 0, 'start'], [-14, 0, 'end'], [0, -16, 'middle'], [0, 16, 'middle']];
+    const placed = [];
+    items.forEach(it => {
+      const selected = it.city === activeCity;
+      let kept = null;
+      for (const [dx, dy, anchor] of candidates) {
+        placeLabel(it.label, it.dot, dx, dy, anchor);
+        const box = it.label.getBoundingClientRect();
+        if (box.width < 2 || box.height < 2) continue;
+        const offscreen = box.right < draw.left || box.left > draw.right || box.bottom < draw.top || box.top > draw.bottom;
+        if (offscreen && !selected) continue;
+        const hitLabel = placed.some(p => rectsOverlap(box, p, 5));
+        const hitPin = items.some(other => other !== it && rectsOverlap(box, other.dot.getBoundingClientRect(), 4));
+        const hitZoom = zoomBlocks.some(b => rectsOverlap(box, b, 2));
+        if (!hitLabel && !hitPin && !hitZoom) { kept = box; break; }
+      }
+      if (!kept && selected) {
+        placeLabel(it.label, it.dot, 14, 0, 'start');
+        kept = it.label.getBoundingClientRect();
+      }
+      if (kept) {
+        it.label.classList.add('is-shown');
+        placed.push(kept);
+      } else {
+        it.label.classList.remove('is-shown');
+      }
+    });
+  }
+
+  function zoomAt(clientX, clientY, newScale) {
+    const vp = drawingRect();
+    const px = clientX - vp.left, py = clientY - vp.top;
+    const cx = vp.width / 2, cy = vp.height / 2;
+    const next = clampScale(newScale);
+    const svgX = (px - cx + zoomScale * cx - panX) / zoomScale;
+    const svgY = (py - cy + zoomScale * cy - panY) / zoomScale;
+    zoomScale = next;
+    if (zoomScale <= 1) { zoomScale = 1; panX = 0; panY = 0; }
+    else {
+      panX = px - cx + zoomScale * cx - zoomScale * svgX;
+      panY = py - cy + zoomScale * cy - zoomScale * svgY;
+    }
+    applyTransform();
+  }
+
+  function focusPin(name, keepScale) {
+    const g = [...pinLayer.querySelectorAll('.book-pin')].find(el => el.dataset.city === name);
+    if (!g) return;
+    const dot = g.querySelector('.pin-dot');
+    const x = parseFloat(dot.getAttribute('cx'));
+    const y = parseFloat(dot.getAttribute('cy'));
+    const vp = drawingRect();
+    if (!keepScale) zoomScale = activeContinent === 'world' ? 3.2 : Math.max(zoomScale, 1.65);
+    zoomScale = clampScale(zoomScale);
+    panX = zoomScale * (vp.width / 2 - x);
+    panY = zoomScale * (vp.height / 2 - y);
+    applyTransform();
+  }
+
+  function focusCities(cities) {
+    const pts = cities.map(city => {
+      const g = [...pinLayer.querySelectorAll('.book-pin')].find(el => el.dataset.city === city);
+      if (!g) return null;
+      const dot = g.querySelector('.pin-dot');
+      return { x: parseFloat(dot.getAttribute('cx')), y: parseFloat(dot.getAttribute('cy')) };
+    }).filter(Boolean);
+    if (!pts.length) return;
+    if (pts.length === 1) { focusPin(cities[0]); return; }
+    const minX = Math.min(...pts.map(p => p.x)), maxX = Math.max(...pts.map(p => p.x));
+    const minY = Math.min(...pts.map(p => p.y)), maxY = Math.max(...pts.map(p => p.y));
+    const vp = drawingRect();
+    const bw = Math.max(48, maxX - minX), bh = Math.max(48, maxY - minY);
+    const scale = clampScale(Math.min((vp.width - 120) / bw, (vp.height - 120) / bh));
+    zoomScale = Math.max(1, scale);
+    const mx = (minX + maxX) / 2, my = (minY + maxY) / 2;
+    panX = zoomScale * (vp.width / 2 - mx);
+    panY = zoomScale * (vp.height / 2 - my);
+    applyTransform();
+  }
+
+  function zoomCenter(factor) {
+    const r = drawingRect();
+    zoomAt(r.left + r.width / 2, r.top + r.height / 2, zoomScale * factor);
+  }
+  document.getElementById('zoom-in').addEventListener('click', () => zoomCenter(1.5));
+  document.getElementById('zoom-out').addEventListener('click', () => zoomCenter(1 / 1.5));
+  document.getElementById('zoom-reset').addEventListener('click', () => {
+    zoomScale = 1; panX = 0; panY = 0; applyTransform();
   });
 
-  let activeCountry = null;
-  fetch('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson')
-    .then(r => { if (!r.ok) throw new Error(); return r.json(); })
-    .catch(() => fetch('https://raw.githubusercontent.com/holtzy/D3-graph-gallery/master/DATA/world.geojson').then(r => r.json()))
+  mapVp.addEventListener('wheel', e => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+    zoomAt(e.clientX, e.clientY, zoomScale * factor);
+  }, { passive: false });
+
+  mapVp.addEventListener('mousedown', e => {
+    if (e.button !== 0 || zoomScale <= 1 || e.target.closest('.zoom-controls')) return;
+    isDragging = true;
+    dragMoved = false;
+    dragStartX = e.clientX; dragStartY = e.clientY;
+    panStartX = panX; panStartY = panY;
+    mapVp.style.cursor = 'grabbing';
+    e.preventDefault();
+  });
+  window.addEventListener('mousemove', e => {
+    if (!isDragging) return;
+    if (Math.abs(e.clientX - dragStartX) + Math.abs(e.clientY - dragStartY) > 4) dragMoved = true;
+    panX = panStartX + (e.clientX - dragStartX);
+    panY = panStartY + (e.clientY - dragStartY);
+    applyTransform();
+  });
+  window.addEventListener('mouseup', () => {
+    if (!isDragging) return;
+    isDragging = false;
+    if (dragMoved) {
+      suppressClick = true;
+      setTimeout(() => { suppressClick = false; }, 0);
+    }
+    updateCursor();
+  });
+
+  let pinchDist = 0, pinchScale0 = 1;
+  function touchDist(touches) {
+    const dx = touches[0].clientX - touches[1].clientX;
+    const dy = touches[0].clientY - touches[1].clientY;
+    return Math.hypot(dx, dy);
+  }
+  mapVp.addEventListener('touchstart', e => {
+    if (e.touches.length === 2) {
+      isDragging = false;
+      pinchDist = touchDist(e.touches);
+      pinchScale0 = zoomScale;
+    } else if (e.touches.length === 1 && zoomScale > 1 && !e.target.closest('.zoom-controls')) {
+      isDragging = true;
+      dragMoved = false;
+      dragStartX = e.touches[0].clientX;
+      dragStartY = e.touches[0].clientY;
+      panStartX = panX; panStartY = panY;
+    }
+  }, { passive: true });
+  mapVp.addEventListener('touchmove', e => {
+    if (e.touches.length === 2 && pinchDist) {
+      e.preventDefault();
+      const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      zoomAt(midX, midY, pinchScale0 * (touchDist(e.touches) / pinchDist));
+      dragMoved = true;
+    } else if (isDragging && e.touches.length === 1) {
+      e.preventDefault();
+      if (Math.abs(e.touches[0].clientX - dragStartX) + Math.abs(e.touches[0].clientY - dragStartY) > 4) dragMoved = true;
+      panX = panStartX + (e.touches[0].clientX - dragStartX);
+      panY = panStartY + (e.touches[0].clientY - dragStartY);
+      applyTransform();
+    }
+  }, { passive: false });
+  mapVp.addEventListener('touchend', () => {
+    if (dragMoved) {
+      suppressClick = true;
+      setTimeout(() => { suppressClick = false; }, 300);
+    }
+    isDragging = false;
+    pinchDist = 0;
+    updateCursor();
+  });
+
+  fetch('geo/countries.geojson')
+    .then(r => { if (!r.ok) throw new Error('map'); return r.json(); })
     .then(data => {
       geoFeatures = data.features;
       requestAnimationFrame(() => {
         renderMap(activeContinent);
-        applyTransform();
+        if (activeCity) focusPin(activeCity);
+        else if (activeCountry) focusCities(countryToCities[activeCountry] || []);
+        else applyTransform();
         const loader = document.getElementById('map-loading');
         loader.classList.add('hidden');
-        setTimeout(() => { loader.style.display = 'none'; }, 420);
+        const hide = () => { loader.style.display = 'none'; };
+        if (reduceMotion) hide();
+        else setTimeout(hide, 420);
       });
+    })
+    .catch(() => {
+      const label = document.getElementById('map-loading-label');
+      if (label) label.textContent = 'Map unavailable';
     });
 
-  window.addEventListener('resize', () => { if (geoFeatures.length) renderMap(activeContinent); });
-
-  /* ══════════════════════════════════════════════════
-     CONTINENT SWITCHING
-  ══════════════════════════════════════════════════ */
-  document.getElementById('continent-bar').addEventListener('click', e => {
-    const btn = e.target.closest('.cont-btn');
-    if (!btn) return;
-    const cont = btn.dataset.continent;
-    document.querySelectorAll('.cont-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    activeContinent = cont;
-    zoomScale = 1; panX = 0; panY = 0;
-    zoomGroup.setAttribute('transform', '');
-    mapVp.style.cursor = 'default';
-    const avail = cont === 'world' || continentConfig[cont].available;
-    document.getElementById('map-coming-soon').classList.toggle('visible', !avail);
-    if (geoFeatures.length) { renderMap(cont); applyTransform(); }
-
-    /* Update shelf to reflect continent */
-    activeCity    = null;
-    activeCountry = null;
-    document.querySelectorAll('.country-path').forEach(p => p.classList.remove('active-country'));
-    document.getElementById('shelf-breadcrumb').classList.remove('visible');
-
-    const inner  = document.getElementById('shelf-inner');
-    const header = document.getElementById('shelf-header-inner');
-    inner.classList.add('fading');
-    header.classList.add('fading');
-    setTimeout(() => {
-      renderContinentShelf(cont);
-      inner.classList.remove('fading');
-      header.classList.remove('fading');
-    }, 280);
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (!geoFeatures.length) return;
+      const keep = zoomScale > 1;
+      renderMap(activeContinent);
+      if (activeCity) focusPin(activeCity, keep);
+      else if (keep) applyTransform();
+      else { zoomScale = 1; panX = 0; panY = 0; applyTransform(); }
+      updateContinentFade();
+    }, 120);
   });
 
   /* ══════════════════════════════════════════════════
      SHELF
   ══════════════════════════════════════════════════ */
-  function selectCountry(countryName) {
-    const cities = (countryToCities[countryName] || []).filter(c => cityData[c]);
-    if (!cities.length) return;
-
-    /* Single-city country — go straight to city view */
-    if (cities.length === 1) { selectCity(cities[0]); return; }
-
-    activeCountry = countryName;
-    activeCity    = null;
-
-    /* Highlight country shape */
-    document.querySelectorAll('.country-path').forEach(p => p.classList.remove('active-country'));
-    document.querySelectorAll(`.country-path[data-country="${countryName}"]`)
-      .forEach(p => p.classList.add('active-country'));
-
-    /* Hide breadcrumb in country view */
-    document.getElementById('shelf-breadcrumb').classList.remove('visible');
-
-    const inner  = document.getElementById('shelf-inner');
-    const header = document.getElementById('shelf-header-inner');
-    inner.classList.add('fading');
-    header.classList.add('fading');
-
-    setTimeout(() => {
-      renderCountryShelf(countryName, cities);
-      inner.classList.remove('fading');
-      header.classList.remove('fading');
-    }, 280);
-  }
-
-  function selectCity(cityName) {
-    if (!cityData[cityName]) return;
-    activeCity    = cityName;
-    activeCountry = cityToCountry[cityName] || null;
-
-    /* Highlight country shape */
-    document.querySelectorAll('.country-path').forEach(p => p.classList.remove('active-country'));
-    if (activeCountry) {
-      document.querySelectorAll(`.country-path[data-country="${activeCountry}"]`)
-        .forEach(p => p.classList.add('active-country'));
-    }
-
-    /* Show breadcrumb if this city has siblings in its country */
-    const siblings = activeCountry
-      ? (countryToCities[activeCountry] || []).filter(c => cityData[c])
-      : [];
-    const crumb = document.getElementById('shelf-breadcrumb');
-    if (siblings.length > 1) {
-      document.getElementById('breadcrumb-city').textContent = cityName;
-      crumb.classList.add('visible');
-    } else {
-      crumb.classList.remove('visible');
-    }
-
-    const inner  = document.getElementById('shelf-inner');
-    const header = document.getElementById('shelf-header-inner');
-    inner.classList.add('fading');
-    header.classList.add('fading');
-
-    setTimeout(() => {
-      renderShelf(cityName);
-      inner.classList.remove('fading');
-      header.classList.remove('fading');
-    }, 280);
-  }
-
-
-  /* ── Continent view ── */
-  function renderContinentShelf(cont) {
-    const contLabel = { world:"World", europe:"Europe", "north-america":"North America", "south-america":"South America", africa:"Africa", asia:"Asia", oceania:"Oceania" };
-    const cities = cont === "world" ? Object.keys(cityData) : Object.keys(cityData).filter(c => cityContinent[c] === cont);
-    const totalWorks      = cities.reduce((n, c) => n + cityData[c].books.length, 0);
-    const uniqueEras      = new Set(cities.flatMap(c => cityData[c].books.map(b => b.era))).size;
-    const uniqueLocations = new Set(cities.flatMap(c => cityData[c].books.map(b => b.area))).size;
-    document.getElementById("shelf-city-name").textContent = contLabel[cont] || cont;
-    document.getElementById("shelf-era-range").textContent = cities.length + (cities.length === 1 ? " city" : " cities");
-    document.getElementById("shelf-works").textContent      = totalWorks      || "—";
-    document.getElementById("shelf-eras").textContent       = uniqueEras      || "—";
-    document.getElementById("shelf-locations").textContent  = uniqueLocations || "—";
-    const inner = document.getElementById("shelf-inner");
-    if (!cities.length) { inner.innerHTML = `<div class="shelf-section-label">All works</div><ul class="book-list"><li class="empty-state"><span class="empty-state-msg">No works mapped for this region yet.</span></li></ul>`; return; }
-    inner.innerHTML = `<div class="shelf-section-label" id="shelf-section-label">All works</div><ul class="book-list" id="book-list"></ul>`;
-    renderCountryBooks(cities);
-  }
-  /* ── Country view ── */
-  function renderCountryShelf(countryName, cities) {
-    const total = cities.reduce((n, c) => n + (cityData[c] ? cityData[c].books.length : 0), 0);
-    document.getElementById('shelf-city-name').textContent = countryName;
-    document.getElementById('shelf-era-range').textContent = cities.length + ' cities';
-    document.getElementById('shelf-works').textContent     = total;
-    const uniqueLocations = new Set(cities.flatMap(c => (cityData[c] ? cityData[c].books.map(b => b.area) : []))).size;
-    const uniqueErasC = new Set(cities.flatMap(c => (cityData[c] ? cityData[c].books.map(b => b.era) : []))).size;
-    document.getElementById('shelf-eras').textContent      = uniqueErasC || '—';
-    document.getElementById('shelf-locations').textContent = uniqueLocations || '—';
-
-    const inner = document.getElementById('shelf-inner');
-    inner.innerHTML = `
-      <div class="shelf-section-label" id="shelf-section-label">All works</div>
-      <ul class="book-list" id="book-list"></ul>`;
-
-    renderCountryBooks(cities);
-  }
-
-  function renderCountryBooks(cities) {
-    const eraNames = ['Pre-1920', 'Mid 20th C.', 'Contemporary'];
-    const label = document.getElementById('shelf-section-label');
-    if (label) label.textContent = activeEraFilter !== null ? eraNames[activeEraFilter] : 'All works';
-
-    const list = document.getElementById('book-list');
-    if (!list) return;
-
-    let html = '';
-    let hasAny = false;
-
-    cities.forEach(cityName => {
-      const d = cityData[cityName];
-      if (!d) return;
-      const filtered = d.books.filter(b => activeEraFilter === null || b.era === activeEraFilter);
-      if (!filtered.length) return;
-      hasAny = true;
-      html += `<li class="city-group-header" data-city="${cityName}">
-        <span>${cityName}</span>
-        <span class="city-group-count">${filtered.length} work${filtered.length !== 1 ? 's' : ''}</span>
-      </li>`;
-      html += filtered.map(b => bookItemHTML(b)).join('');
+  function syncContButtons() {
+    document.querySelectorAll('.cont-btn').forEach(b => {
+      const on = b.dataset.continent === activeContinent;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-
-    list.innerHTML = hasAny
-      ? html
-      : `<li class="empty-state"><span class="empty-state-msg">No works mapped for this era yet.</span></li>`;
-
-    if (hasAny) {
-      wireBookExpand(list);
-      list.querySelectorAll('.city-group-header').forEach(el => {
-        el.addEventListener('click', () => selectCity(el.dataset.city));
-      });
-    }
+    mapPanel.classList.toggle('is-world', activeContinent === 'world');
   }
 
-  /* ── City view ── */
-  function renderShelf(cityName) {
-    const d = cityData[cityName];
-    document.getElementById('shelf-city-name').textContent = cityName;
-    document.getElementById('shelf-era-range').textContent = d.era;
-    document.getElementById('shelf-works').textContent     = d.works;
-    const uniqueLocations = new Set(d.books.map(b => b.area)).size;
-    const uniqueErasCity  = new Set(d.books.map(b => b.era)).size;
-    document.getElementById('shelf-eras').textContent      = uniqueErasCity  || '—';
-    document.getElementById('shelf-locations').textContent = uniqueLocations || '—';
-
+  function reveal(fn) {
+    if (reduceMotion || !booted) { fn(); return; }
     const inner = document.getElementById('shelf-inner');
-    inner.innerHTML = `
-      <div class="shelf-section-label" id="shelf-section-label">All works</div>
-      <ul class="book-list" id="book-list"></ul>`;
-
-    renderBookList(cityName);
+    const header = document.getElementById('shelf-header-inner');
+    inner.classList.add('fading');
+    header.classList.add('fading');
+    setTimeout(() => {
+      fn();
+      inner.classList.remove('fading');
+      header.classList.remove('fading');
+    }, 280);
   }
 
-  function renderBookList(cityName) {
-    const d = cityData[cityName];
-    if (!d) return;
+  function setHash(next) {
+    const target = '#' + next;
+    if (location.hash === target || applyingHash) return;
+    history.pushState(null, '', target);
+  }
 
-    const eraNames = ['Pre-1920', 'Mid 20th C.', 'Contemporary'];
-    const filtered = d.books.filter(b =>
-      activeEraFilter === null || b.era === activeEraFilter
-    );
+  function visibleBooks(cities) {
+    const out = [];
+    cities.forEach(city => {
+      const d = cityData[city];
+      if (!d) return;
+      d.books.forEach(b => {
+        if (activeEraFilter === null || b.era === activeEraFilter) out.push(b);
+      });
+    });
+    return out;
+  }
+  function shownCities(cities) {
+    return cities.filter(city => cityData[city] && cityData[city].books.some(b => activeEraFilter === null || b.era === activeEraFilter));
+  }
+  function publicationLine(books) {
+    const years = books.map(b => parseInt(b.year, 10)).filter(n => !Number.isNaN(n)).sort((a, b) => a - b);
+    if (!years.length) return '';
+    if (years[0] === years[years.length - 1]) return 'Published ' + years[0];
+    return 'Published ' + years[0] + '–' + years[years.length - 1];
+  }
+  function setCounts(books) {
+    const works = books.length;
+    const eras = new Set(books.map(b => b.era)).size;
+    const locations = new Set(books.map(b => b.area)).size;
+    document.getElementById('shelf-works').textContent = String(works);
+    document.getElementById('shelf-eras').textContent = String(eras);
+    document.getElementById('shelf-locations').textContent = String(locations);
+    document.getElementById('shelf-works-key').textContent = plural(works, 'Work', 'Works');
+    document.getElementById('shelf-eras-key').textContent = plural(eras, 'Era', 'Eras');
+    document.getElementById('shelf-locations-key').textContent = plural(locations, 'Location', 'Locations');
+  }
 
-    /* Update section label */
-    const label = document.getElementById('shelf-section-label');
-    if (label) label.textContent = activeEraFilter !== null
-      ? eraNames[activeEraFilter]
-      : 'All works';
+  function translationPara(text) {
+    const p = document.createElement('p');
+    p.className = 'book-translation';
+    p.lang = 'en';
+    const k = document.createElement('span');
+    k.className = 'translation-kicker';
+    k.textContent = 'English';
+    p.append(k, document.createTextNode(' ' + text));
+    return p;
+  }
 
-    const list = document.getElementById('book-list');
-    if (!list) return;
+  function bookItem(b) {
+    const id = 'book-panel-' + (++bookSeq);
+    const li = document.createElement('li');
+    li.className = 'book-item';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'book-item-header';
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-controls', id);
+    const text = document.createElement('span');
+    text.className = 'book-item-text';
+    const title = document.createElement('span');
+    title.className = 'book-title';
+    title.textContent = b.title;
+    const meta = document.createElement('span');
+    meta.className = 'book-author-year';
+    const genre = genreLabel(b.genre);
+    meta.textContent = b.author + ' — Published ' + b.year + (genre ? ' · ' + genre : '');
+    const area = document.createElement('span');
+    area.className = 'book-neighborhood';
+    area.textContent = b.area;
+    text.append(title, meta, area);
+    const toggle = document.createElement('span');
+    toggle.className = 'book-item-toggle';
+    toggle.setAttribute('aria-hidden', 'true');
+    toggle.textContent = '⌄';
+    btn.append(text, toggle);
 
-    if (!filtered.length) {
-      list.innerHTML = `<li class="empty-state">
-        <span class="empty-state-msg">No works mapped for this era yet.</span>
-      </li>`;
+    const panel = document.createElement('div');
+    panel.className = 'book-expand';
+    panel.id = id;
+    const inner = document.createElement('div');
+    inner.className = 'book-expand-inner';
+    const t = translations[b.title];
+    if (b.synopsis) {
+      const p = document.createElement('p');
+      p.className = 'book-synopsis';
+      if (t && t.synopsis) p.lang = 'fr';
+      p.textContent = b.synopsis;
+      inner.appendChild(p);
+      if (t && t.synopsis) inner.appendChild(translationPara(t.synopsis));
+    }
+    if (b.quote) {
+      const p = document.createElement('p');
+      p.className = 'book-quote';
+      if (t && t.quote) p.lang = t.quoteLang || 'fr';
+      p.textContent = b.quote;
+      inner.appendChild(p);
+      if (t && t.quote) inner.appendChild(translationPara(t.quote));
+    }
+    if (sourceNotes[b.title]) {
+      const note = document.createElement('p');
+      note.className = 'book-source';
+      note.textContent = sourceNotes[b.title];
+      inner.appendChild(note);
+    }
+    panel.appendChild(inner);
+    li.append(btn, panel);
+    return li;
+  }
+
+  function wireBooks(list) {
+    list.querySelectorAll('.book-item').forEach(item => {
+      const btn = item.querySelector('.book-item-header');
+      btn.addEventListener('click', () => {
+        const wasOpen = item.classList.contains('open');
+        list.querySelectorAll('.book-item.open').forEach(o => {
+          o.classList.remove('open');
+          o.querySelector('.book-item-header').setAttribute('aria-expanded', 'false');
+        });
+        if (!wasOpen) {
+          item.classList.add('open');
+          btn.setAttribute('aria-expanded', 'true');
+        }
+      });
+    });
+  }
+
+  function fillList(cities, grouped) {
+    const inner = document.getElementById('shelf-inner');
+    inner.replaceChildren();
+    const label = document.createElement('div');
+    label.className = 'shelf-section-label';
+    label.id = 'shelf-section-label';
+    label.textContent = activeEraFilter === null ? 'All works' : eraNames[activeEraFilter];
+    const list = document.createElement('ul');
+    list.className = 'book-list';
+    list.id = 'book-list';
+    let any = false;
+    if (grouped) {
+      cities.forEach(city => {
+        const books = cityData[city].books.filter(b => activeEraFilter === null || b.era === activeEraFilter);
+        if (!books.length) return;
+        any = true;
+        const li = document.createElement('li');
+        li.className = 'city-group';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'city-group-header';
+        const name = document.createElement('span');
+        name.textContent = city;
+        const count = document.createElement('span');
+        count.className = 'city-group-count';
+        count.textContent = books.length + ' ' + plural(books.length, 'work', 'works');
+        btn.append(name, count);
+        btn.addEventListener('click', () => selectCity(city));
+        li.appendChild(btn);
+        list.appendChild(li);
+        books.forEach(b => list.appendChild(bookItem(b)));
+      });
+    } else {
+      const books = visibleBooks(cities);
+      any = books.length > 0;
+      books.forEach(b => list.appendChild(bookItem(b)));
+    }
+    if (!any) {
+      const li = document.createElement('li');
+      li.className = 'empty-state';
+      const span = document.createElement('span');
+      span.className = 'empty-state-msg';
+      span.textContent = 'No works in this group yet.';
+      li.appendChild(span);
+      list.appendChild(li);
+    }
+    inner.append(label, list);
+    if (any) wireBooks(list);
+  }
+
+  function renderContinent(cont) {
+    const cities = cont === 'world' ? Object.keys(cityData) : Object.keys(cityData).filter(c => cityContinent[c] === cont);
+    const books = visibleBooks(cities);
+    const places = shownCities(cities);
+    document.getElementById('shelf-city-name').textContent = contLabel[cont] || cont;
+    const dek = document.getElementById('shelf-dek');
+    const sub = document.getElementById('shelf-era-range');
+    const opening = cont === 'world';
+    dek.hidden = !opening;
+    sub.hidden = opening;
+    if (!opening) sub.textContent = places.length + ' ' + plural(places.length, 'place', 'places');
+    setCounts(books);
+    fillList(cities, true);
+  }
+
+  function renderCountry(name) {
+    const cities = countryToCities[name] || [];
+    const books = visibleBooks(cities);
+    const places = shownCities(cities);
+    document.getElementById('shelf-city-name').textContent = name;
+    document.getElementById('shelf-dek').hidden = true;
+    const sub = document.getElementById('shelf-era-range');
+    sub.hidden = false;
+    sub.textContent = places.length + ' ' + plural(places.length, 'place', 'places');
+    setCounts(books);
+    fillList(cities, true);
+  }
+
+  function renderCity(name) {
+    const all = cityData[name].books;
+    const books = visibleBooks([name]);
+    document.getElementById('shelf-city-name').textContent = name;
+    document.getElementById('shelf-dek').hidden = true;
+    const sub = document.getElementById('shelf-era-range');
+    sub.hidden = false;
+    sub.textContent = publicationLine(books.length ? books : all);
+    setCounts(books);
+    fillList([name], false);
+  }
+
+  function renderActiveView() {
+    if (activeCity) renderCity(activeCity);
+    else if (activeCountry) renderCountry(activeCountry);
+    else renderContinent(activeContinent);
+    updateBreadcrumb();
+    syncContButtons();
+  }
+
+  function updateBreadcrumb() {
+    const nav = document.getElementById('shelf-breadcrumb');
+    nav.replaceChildren();
+    if (!activeCity && !activeCountry && activeContinent === 'world') {
+      nav.hidden = true;
       return;
     }
-
-    list.innerHTML = filtered.map(b => bookItemHTML(b)).join('');
-    wireBookExpand(list);
+    nav.hidden = false;
+    const world = document.createElement('button');
+    world.type = 'button';
+    world.className = 'crumb';
+    world.textContent = 'World';
+    world.addEventListener('click', () => setContinent('world'));
+    nav.appendChild(world);
+    const addSep = () => {
+      const s = document.createElement('span');
+      s.className = 'crumb-sep';
+      s.setAttribute('aria-hidden', 'true');
+      s.textContent = '/';
+      nav.appendChild(s);
+    };
+    const addCurrent = label => {
+      const s = document.createElement('span');
+      s.className = 'crumb-current';
+      s.setAttribute('aria-current', 'page');
+      s.textContent = label;
+      nav.appendChild(s);
+    };
+    if (activeCity) {
+      const country = cityData[activeCity].country;
+      addSep();
+      if (country) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'crumb';
+        b.textContent = country;
+        b.addEventListener('click', () => selectCountry(country, { forceShelf: true }));
+        nav.appendChild(b);
+        addSep();
+      }
+      addCurrent(activeCity);
+    } else if (activeCountry) {
+      addSep();
+      addCurrent(activeCountry);
+    } else {
+      addSep();
+      addCurrent(contLabel[activeContinent] || activeContinent);
+    }
   }
 
-  function bookItemHTML(b) {
-    return `<li class="book-item">
-      <div class="book-item-header">
-        <div style="flex:1;min-width:0;">
-          <div class="book-title">${b.title}</div>
-          <div class="book-meta-row">
-            <span class="book-author-year">${b.author} — ${b.year}</span>
-            <span class="book-neighborhood">${b.area}</span>
-          </div>
-        </div>
-        <span class="book-item-toggle">&#8964;</span>
-      </div>
-      <div class="book-expand">
-        <div class="book-expand-inner">
-          ${b.synopsis ? `<p class="book-synopsis">${b.synopsis}</p>` : ''}
-          ${b.quote    ? `<p class="book-quote">${b.quote}</p>`       : ''}
-        </div>
-      </div>
-    </li>`;
+  function setContinent(cont, opts = {}) {
+    if (!continentConfig[cont]) return;
+    activeContinent = cont;
+    activeCity = null;
+    activeCountry = null;
+    zoomScale = 1; panX = 0; panY = 0;
+    syncContButtons();
+    if (geoFeatures.length) {
+      renderMap(cont);
+      applyTransform();
+    }
+    reveal(() => renderActiveView());
+    if (!opts.fromHash) setHash(cont === 'world' ? 'world' : 'continent=' + cont);
   }
 
-  function wireBookExpand(container) {
-    container.querySelectorAll('.book-item').forEach(item => {
-      item.addEventListener('click', () => {
-        const isOpen = item.classList.contains('open');
-        container.querySelectorAll('.book-item.open').forEach(o => o.classList.remove('open'));
-        if (!isOpen) item.classList.add('open');
-      });
-    });
+  function selectCountry(name, opts = {}) {
+    const cities = (countryToCities[name] || []).filter(c => cityData[c]);
+    if (!cities.length) return;
+    if (cities.length === 1 && !opts.forceShelf) {
+      selectCity(cities[0], opts);
+      return;
+    }
+    const cont = cityContinent[cities[0]] || 'world';
+    activeCountry = name;
+    activeCity = null;
+    if (activeContinent !== cont) {
+      activeContinent = cont;
+      zoomScale = 1; panX = 0; panY = 0;
+      syncContButtons();
+      if (geoFeatures.length) renderMap(cont);
+    }
+    if (geoFeatures.length) {
+      markCountries();
+      markPins();
+      focusCities(cities);
+    }
+    reveal(() => renderActiveView());
+    if (!opts.fromHash) setHash('country=' + slug(name));
   }
 
-  /* ── Zoom & Pan ── */
-  let zoomScale = 1;
-  let panX      = 0;
-  let panY      = 0;
-  const ZOOM_MIN  = 1;
-  const ZOOM_MAX  = 8;
-  const ZOOM_STEP = 1.5;
-
-  function applyTransform() {
-    const vp = svg.parentElement;
-    const cx = vp.getBoundingClientRect().width  / 2;
-    const cy = vp.getBoundingClientRect().height / 2;
-    /* scale around viewport centre, then offset by pan */
-    const tx = cx - zoomScale * cx + panX;
-    const ty = cy - zoomScale * cy + panY;
-    zoomGroup.setAttribute('transform', `translate(${tx},${ty}) scale(${zoomScale})`);
-
-    /* Keep country borders visually constant thickness */
-    const invScale = 1 / zoomScale;
-    landLayer.querySelectorAll('.country-path').forEach(p => {
-      p.style.strokeWidth = (0.6 * invScale) + 'px';
-    });
-
-    /* Keep pins and labels constant visual size by counter-scaling each pin group */
-    pinLayer.querySelectorAll('.book-pin').forEach(g => {
-      const cx_ = parseFloat(g.querySelector('circle').getAttribute('cx'));
-      const cy_ = parseFloat(g.querySelector('circle').getAttribute('cy'));
-      /* Scale around the pin's own centre point so it stays anchored */
-      g.setAttribute('transform',
-        `translate(${cx_},${cy_}) scale(${invScale}) translate(${-cx_},${-cy_})`
-      );
-    });
+  function selectCity(name, opts = {}) {
+    if (!cityData[name]) return;
+    const cont = cityContinent[name] || 'world';
+    const leave = activeContinent !== 'world' && activeContinent !== cont;
+    activeCity = name;
+    activeCountry = cityData[name].country || null;
+    if (leave) {
+      activeContinent = cont;
+      zoomScale = 1; panX = 0; panY = 0;
+      syncContButtons();
+    }
+    if (geoFeatures.length) {
+      if (leave) renderMap(activeContinent);
+      markCountries();
+      markPins();
+      focusPin(name);
+    }
+    reveal(() => renderActiveView());
+    if (!opts.fromHash) setHash('city=' + slug(name));
   }
 
-  function zoomBy(factor) {
-    zoomScale = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, zoomScale * factor));
-    /* clamp pan so map doesn't drift off-screen on zoom-out */
-    if (zoomScale === 1) { panX = 0; panY = 0; }
-    applyTransform();
-    updateCursor();
-  }
-
-  document.getElementById('zoom-in').addEventListener('click',  () => zoomBy(ZOOM_STEP));
-  document.getElementById('zoom-out').addEventListener('click', () => zoomBy(1 / ZOOM_STEP));
-  document.getElementById('zoom-reset').addEventListener('click', () => { zoomScale = 1; panX = 0; panY = 0; applyTransform(); updateCursor(); });
-
-  /* ── Drag to pan (only when zoomed in) ── */
-  const mapVp = svg.parentElement;
-  let isDragging  = false;
-  let dragStartX  = 0;
-  let dragStartY  = 0;
-  let panStartX   = 0;
-  let panStartY   = 0;
-
-  mapVp.addEventListener('mousedown', e => {
-    if (zoomScale <= 1) return;
-    isDragging = true;
-    dragStartX = e.clientX;
-    dragStartY = e.clientY;
-    panStartX  = panX;
-    panStartY  = panY;
-    mapVp.style.cursor = 'grabbing';
+  document.getElementById('continent-bar').addEventListener('click', e => {
+    const btn = e.target.closest('.cont-btn');
+    if (!btn) return;
+    setContinent(btn.dataset.continent);
+  });
+  document.getElementById('wordmark').addEventListener('click', e => {
     e.preventDefault();
+    setContinent('world');
   });
-
-  window.addEventListener('mousemove', e => {
-    if (!isDragging) return;
-    panX = panStartX + (e.clientX - dragStartX);
-    panY = panStartY + (e.clientY - dragStartY);
-    applyTransform();
-  });
-
-  window.addEventListener('mouseup', () => {
-    if (!isDragging) return;
-    isDragging = false;
-    mapVp.style.cursor = zoomScale > 1 ? 'grab' : 'default';
-  });
-
-  /* Update cursor when zoom changes */
-  function updateCursor() {
-    mapVp.style.cursor = zoomScale > 1 ? 'grab' : 'default';
-  }
-
-  /* Reset zoom on continent change */
-  const _origContSwitch = document.getElementById('continent-bar').onclick;
-
 
   /* ── Search ── */
-  const searchInput   = document.getElementById('search-input');
+  const searchInput = document.getElementById('search-input');
   const searchResults = document.getElementById('search-results');
+  let activeOpt = -1;
 
-  /* Build a deduplicated country list from countryToCities */
-  const searchableCountries = Object.entries(countryToCities)
-    .filter(([country, cities]) => cities.some(c => cityData[c]))
-    .reduce((acc, [country, cities]) => {
-      /* deduplicate by canonical country name (skip alias keys like Ivory Coast) */
-      const key = cities.sort().join(',');
-      if (!acc.seen.has(key)) {
-        acc.seen.add(key);
-        acc.list.push({ country, cities: cities.filter(c => cityData[c]) });
+  function countryHaystack(country) {
+    const bits = [country].concat(aliasExtras[country] || []);
+    return fold(bits.join(' '));
+  }
+
+  function closeSearch() {
+    searchResults.classList.remove('open');
+    searchResults.replaceChildren();
+    searchInput.setAttribute('aria-expanded', 'false');
+    searchInput.removeAttribute('aria-activedescendant');
+    activeOpt = -1;
+  }
+
+  function highlightOpts() {
+    const opts = [...searchResults.querySelectorAll('.search-result-item')];
+    opts.forEach((el, i) => {
+      const on = i === activeOpt;
+      el.classList.toggle('is-active', on);
+      el.setAttribute('aria-selected', on ? 'true' : 'false');
+      if (on) searchInput.setAttribute('aria-activedescendant', el.id);
+    });
+    if (activeOpt >= 0 && opts[activeOpt]) opts[activeOpt].scrollIntoView({ block: 'nearest' });
+  }
+
+  function runSearch() {
+    const raw = searchInput.value.trim();
+    const q = fold(raw);
+    if (!q) { closeSearch(); return; }
+    const cityHits = Object.keys(cityData).filter(city => fold(city).includes(q)).slice(0, 6);
+    const countryHits = Object.keys(countryToCities).filter(country => countryHaystack(country).includes(q)).slice(0, 4);
+    const bookHits = allBooks.filter(b =>
+      fold(b.title).includes(q) || fold(b.author).includes(q) ||
+      fold(b.area).includes(q) || fold(b.city).includes(q) ||
+      fold(cityData[b.city].country || '').includes(q)
+    ).slice(0, 6);
+
+    searchResults.replaceChildren();
+    let n = 0;
+    const addButton = (title, meta, onClick) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'search-result-item';
+      btn.id = 'search-opt-' + n;
+      btn.setAttribute('role', 'option');
+      btn.setAttribute('aria-selected', 'false');
+      const t = document.createElement('div');
+      t.className = 'sr-title';
+      t.textContent = title;
+      const m = document.createElement('div');
+      m.className = 'sr-meta';
+      m.textContent = meta;
+      btn.append(t, m);
+      btn.addEventListener('click', () => { onClick(); searchInput.value = ''; closeSearch(); });
+      btn.addEventListener('mousemove', () => { activeOpt = [...searchResults.querySelectorAll('.search-result-item')].indexOf(btn); highlightOpts(); });
+      searchResults.appendChild(btn);
+      n += 1;
+    };
+
+    cityHits.forEach(city => {
+      const d = cityData[city];
+      const nBooks = d.books.length;
+      addButton(city, (d.country ? d.country + ' · ' : '') + nBooks + ' ' + plural(nBooks, 'work', 'works'), () => selectCity(city));
+    });
+    countryHits.forEach(country => {
+      const cities = countryToCities[country];
+      const total = cities.reduce((sum, c) => sum + cityData[c].books.length, 0);
+      addButton(country, cities.join(', ') + ' · ' + total + ' ' + plural(total, 'work', 'works'), () => selectCountry(country));
+    });
+    bookHits.forEach(b => {
+      const country = cityData[b.city].country;
+      addButton(b.title, b.author + ' · ' + b.city + (country ? ', ' + country : ''), () => selectCity(b.city));
+    });
+
+    if (!n) {
+      const p = document.createElement('p');
+      p.className = 'search-empty';
+      p.setAttribute('role', 'status');
+      p.textContent = 'No matches for “' + raw + '”.';
+      searchResults.appendChild(p);
+    }
+    activeOpt = n ? 0 : -1;
+    searchResults.classList.add('open');
+    searchInput.setAttribute('aria-expanded', 'true');
+    if (n) highlightOpts();
+  }
+
+  searchInput.addEventListener('input', runSearch);
+  searchInput.addEventListener('keydown', e => {
+    const opts = [...searchResults.querySelectorAll('.search-result-item')];
+    if (e.key === 'Escape') {
+      if (searchResults.classList.contains('open')) {
+        e.preventDefault();
+        closeSearch();
       }
-      return acc;
-    }, { seen: new Set(), list: [] }).list;
-
-  searchInput.addEventListener('input', function() {
-    const q = this.value.trim().toLowerCase();
-    if (!q) { searchResults.classList.remove('open'); return; }
-
-    /* Country matches */
-    const countryMatches = searchableCountries
-      .filter(({ country, cities }) =>
-        country.toLowerCase().includes(q) ||
-        cities.some(c => c.toLowerCase().includes(q))
-      )
-      .slice(0, 3);
-
-    /* Book matches */
-    const bookMatches = allBooks.filter(b =>
-      b.title.toLowerCase().includes(q)  || b.author.toLowerCase().includes(q) ||
-      b.area.toLowerCase().includes(q)   || b.city.toLowerCase().includes(q)
-    ).slice(0, 5);
-
-    if (!countryMatches.length && !bookMatches.length) {
-      searchResults.classList.remove('open');
       return;
     }
-
-    let html = '';
-
-    countryMatches.forEach(({ country, cities }) => {
-      const totalBooks = cities.reduce((n, c) => n + (cityData[c] ? cityData[c].books.length : 0), 0);
-      const cityList   = cities.join(', ');
-      html += `<div class="search-result-item" data-type="country" data-country="${country}">
-        <div class="sr-title">${country}</div>
-        <div class="sr-meta">${cityList} · ${totalBooks} work${totalBooks !== 1 ? 's' : ''}</div>
-      </div>`;
-    });
-
-    bookMatches.forEach(b => {
-      const country = cityToCountry[b.city] || '';
-      html += `<div class="search-result-item" data-type="city" data-city="${b.city}">
-        <div class="sr-title">${b.title}</div>
-        <div class="sr-meta">${b.author} · ${b.city}${country ? ', ' + country : ''}</div>
-      </div>`;
-    });
-
-    searchResults.innerHTML = html;
-
-    searchResults.querySelectorAll('.search-result-item').forEach(el => {
-      el.addEventListener('click', () => {
-        if (el.dataset.type === 'country') {
-          selectCountry(el.dataset.country);
-        } else {
-          selectCity(el.dataset.city);
-        }
-        searchInput.value = '';
-        searchResults.classList.remove('open');
-      });
-    });
-
-    searchResults.classList.add('open');
+    if (!opts.length || !searchResults.classList.contains('open')) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      activeOpt = Math.min(opts.length - 1, activeOpt + 1);
+      highlightOpts();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      activeOpt = Math.max(0, activeOpt - 1);
+      highlightOpts();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const i = activeOpt >= 0 ? activeOpt : 0;
+      opts[i].click();
+    }
   });
-
   document.addEventListener('click', e => {
-    if (!e.target.closest('.shelf-search')) searchResults.classList.remove('open');
+    if (!e.target.closest('.shelf-search')) closeSearch();
   });
 
-  /* ── Era chips ── */
   document.querySelectorAll('.era-chip').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.era-chip').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.era-chip').forEach(b => {
+        b.classList.remove('active');
+        b.setAttribute('aria-pressed', 'false');
+      });
       btn.classList.add('active');
-      const val = btn.dataset.era;
-      activeEraFilter = val === 'all' ? null : parseInt(val);
-      /* update pin visibility */
+      btn.setAttribute('aria-pressed', 'true');
+      activeEraFilter = btn.dataset.era === 'all' ? null : parseInt(btn.dataset.era, 10);
       if (geoFeatures.length) refreshPins();
-      /* re-render shelf if a city is selected */
-      if (activeCity) {
-        renderBookList(activeCity);
-      } else if (activeCountry) {
-        const cities = (countryToCities[activeCountry] || []).filter(c => cityData[c]);
-        renderCountryBooks(cities);
-      }
+      reveal(() => renderActiveView());
     });
   });
 
-  /* ── Init ── */
-  document.getElementById('breadcrumb-back').addEventListener('click', () => {
-    if (activeCountry) selectCountry(activeCountry);
-  });
+  function applyHash() {
+    const raw = decodeURIComponent(location.hash.replace(/^#/, ''));
+    applyingHash = true;
+    try {
+      if (!raw || raw === 'world') setContinent('world', { fromHash: true });
+      else if (raw.startsWith('city=')) {
+        const city = slugToCity[raw.slice(5)];
+        if (city) selectCity(city, { fromHash: true });
+        else setContinent('world', { fromHash: true });
+      } else if (raw.startsWith('country=')) {
+        const country = slugToCountry[raw.slice(8)];
+        if (country) selectCountry(country, { fromHash: true, forceShelf: true });
+        else setContinent('world', { fromHash: true });
+      } else if (raw.startsWith('continent=')) {
+        const cont = raw.slice(10);
+        if (continentConfig[cont]) setContinent(cont, { fromHash: true });
+        else setContinent('world', { fromHash: true });
+      } else setContinent('world', { fromHash: true });
+    } finally {
+      applyingHash = false;
+    }
+  }
 
-  renderShelf('New York');
+  function updateContinentFade() {
+    const bar = document.getElementById('continent-bar');
+    const more = document.getElementById('cont-more');
+    if (!bar || !more) return;
+    const wrap = bar.parentElement;
+    const overflow = bar.scrollWidth > bar.clientWidth + 2;
+    const atEnd = bar.scrollLeft + bar.clientWidth >= bar.scrollWidth - 4;
+    wrap.classList.toggle('is-overflowing', overflow);
+    more.hidden = !overflow || atEnd;
+    if (!overflow) {
+      bar.style.removeProperty('--fade-at');
+      return;
+    }
+    const barRect = bar.getBoundingClientRect();
+    const rightEdge = barRect.right - 2;
+    let fadeAt = bar.clientWidth;
+    for (const b of bar.querySelectorAll('.cont-btn')) {
+      const r = b.getBoundingClientRect();
+      if (r.left < rightEdge - 1 && r.right > rightEdge + 1) {
+        fadeAt = Math.max(0, r.left - barRect.left - 12);
+        break;
+      }
+    }
+    bar.style.setProperty('--fade-at', fadeAt + 'px');
+  }
+
+  document.getElementById('cont-more').addEventListener('click', () => {
+    const bar = document.getElementById('continent-bar');
+    const edge = bar.getBoundingClientRect().right - 28;
+    const next = [...bar.querySelectorAll('.cont-btn')].find(b => b.getBoundingClientRect().left >= edge - 8);
+    const left = bar.scrollLeft + (next ? next.offsetLeft - 8 : 160);
+    bar.scrollTo({ left, behavior: reduceMotion ? 'auto' : 'smooth' });
+  });
+  document.getElementById('continent-bar').addEventListener('scroll', () => updateContinentFade());
+
+  window.addEventListener('hashchange', applyHash);
+  applyHash();
+  booted = true;
+  updateContinentFade();
   </script>
 
 </body>

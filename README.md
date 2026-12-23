@@ -1,2 +1,2 @@
 # strata
-A literary map that explores cities through books, connecting place, time, and perspective in a clean, editorial interface.
+A literary map that explores cities through the books written in them, connecting place and time in a clean, editorial interface.
