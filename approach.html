@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Approach — Strata</title>
+  <meta name="description" content="How Strata reads a city: through the books written there, and through the year each book was published.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="https://use.typekit.net/kub5gzl.css">
 
   <style>
@@ -16,7 +18,7 @@
       --bg:       #EAECEE;
       --surface:  #FFFFFF;
       --text:     #323232;
-      --text-sub: #6B6E78;
+      --text-sub: #4A4D54;
       --accent:   #E4ECF1;
       --divider:  rgba(180,196,208,0.55);
       --font:     "neulis-neue", sans-serif;
@@ -31,7 +33,7 @@
       background: var(--bg);
       color: var(--text);
       font-family: var(--font);
-      font-weight: 300;
+      font-weight: 400;
       font-size: 15px;
       line-height: 1.6;
       -webkit-font-smoothing: antialiased;
@@ -70,7 +72,7 @@
 
     .nav-right a {
       font-size: 12px;
-      font-weight: 300;
+      font-weight: 400;
       letter-spacing: 0.1em;
       color: var(--text-sub);
       text-decoration: none;
@@ -125,7 +127,7 @@
     ───────────────────────────────────────── */
     p {
       font-size: 15px;
-      font-weight: 300;
+      font-weight: 400;
       line-height: 1.65;
       color: var(--text);
     }
@@ -173,7 +175,7 @@
 
     .axis-item-desc {
       font-size: 14px;
-      font-weight: 300;
+      font-weight: 400;
       line-height: 1.6;
       color: var(--text-sub);
       max-width: 520px;
@@ -217,7 +219,7 @@
 
     .quote-block p {
       font-size: 16px;
-      font-weight: 300;
+      font-weight: 400;
       font-style: italic;
       line-height: 1.7;
       color: var(--text);
@@ -227,7 +229,7 @@
       display: block;
       margin-top: 12px;
       font-size: 11px;
-      font-weight: 300;
+      font-weight: 400;
       letter-spacing: 0.1em;
       text-transform: uppercase;
       color: var(--text-sub);
@@ -250,7 +252,7 @@
       padding-top: 24px;
       border-top: 1px solid var(--divider);
       font-size: 12px;
-      font-weight: 300;
+      font-weight: 400;
       color: var(--text-sub);
     }
 
@@ -290,6 +292,21 @@
       .page-title { font-size: 22px; }
       .axis-title { font-size: 18px; }
     }
+
+    :focus { outline: none; }
+    :focus-visible {
+      outline: 2px solid #323232;
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -320,8 +337,8 @@
 
       <!-- 3. Core Model -->
       <div>
-        <p class="section-label">Three axes</p>
-        <p class="axis-title">City × Time × Perspective</p>
+        <p class="section-label">Two axes</p>
+        <p class="axis-title">City × Time</p>
 
         <div class="axis-list">
           <div>
@@ -336,11 +353,13 @@
           <div>
             <p class="axis-item-name">Time</p>
             <p class="axis-item-desc">
-              Literature is mapped to the period in which it was written or set, 
-              not the year of publication. This distinction matters. A novel written 
-              in 1960 about events in 1890 belongs to 1890 in this system. The era 
-              buttons bring this to light, allowing the place to shift beneath you as 
-              time moves.
+              The year beside a work is the year it was published. The era buttons 
+              gather the shelf into three groups already stored with each work: 
+              before 1920, the middle of the twentieth century, and the contemporary. 
+              Those groups are a way of browsing. They do not always follow the 
+              publication year, and they do not always follow the years in which a 
+              book is set. The buttons change which works are visible. They do not 
+              rewrite the record.
             </p>
           </div>
 
@@ -353,26 +372,26 @@
         <p>
           The map is not a timeline and it is not a guide. It is closer to an index — 
           a record of where writing was rooted. Selecting a city opens its shelf: 
-          a set of works tied to that place and period. Clicking on the era buttons 
-          changes which works are visible. The pins on the map follow. What 
-          disappears is not erased; it is waiting at another position on the axis.
+          a set of works tied to that place. The era buttons change which works 
+          are visible, on the shelf and on the map, and the counts follow. What 
+          disappears is not erased; it is waiting under another group.
         </p>
       </div>
 
       <!-- 6. Shelf System Section -->
       <div class="shelf-section">
         <p>
-          The shelf is ordered by neighbourhood, not by date or author. 
-          This is deliberate. The spatial logic of a city, its districts, 
-          their character, their distance from one another, is part of 
-          the literary meaning. Montparnasse in 1923 is not interchangeable 
-          with Saint-Germain-des-Prés in 1948, even within the same city.
+          The shelf lists the works kept for a place, in the order they are 
+          held there. It is not arranged by date, by author, or as a walk 
+          from one neighbourhood to the next. Each entry still names a quarter. 
+          One district is not another, even in the same city. Montparnasse 
+          is not Saint-Germain-des-Prés.
         </p>
         <p>
-          Each entry carries a title, an author, a year, and a quarter. 
-          Where the work is set and where it was written are often the 
-          same location. Where they differ, the listed area reflects the 
-          primary setting of the text.
+          Each entry carries a title, an author, the year of publication, 
+          a genre, and a quarter. Where the work is set and where it was 
+          written are often the same location. Where they differ, the listed 
+          area reflects the primary setting of the text.
         </p>
       </div>
 
