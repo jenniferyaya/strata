@@ -101,6 +101,12 @@ body {
 }
 .nav-right a:hover { color: var(--text); }
 
+.nav-continents-wrap {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  position: relative;
+}
 .nav-continents {
   position: static;
   transform: none;
@@ -111,8 +117,30 @@ body {
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
+  scroll-snap-type: x proximity;
 }
 .nav-continents::-webkit-scrollbar { display: none; }
+.nav-continents-wrap.is-overflowing .nav-continents {
+  justify-content: flex-start;
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 var(--fade-at, calc(100% - 36px)), transparent calc(var(--fade-at, calc(100% - 36px)) + 14px));
+  mask-image: linear-gradient(90deg, #000 0, #000 var(--fade-at, calc(100% - 36px)), transparent calc(var(--fade-at, calc(100% - 36px)) + 14px));
+}
+.cont-more {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 44px;
+  border: none;
+  background: linear-gradient(90deg, rgba(255,255,255,0), #fff 45%);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.cont-more[hidden] { display: none; }
 .cont-btn {
   font-family: var(--font);
   font-size: 12px;
@@ -125,6 +153,7 @@ body {
   cursor: pointer;
   padding: 8px 10px;
   white-space: nowrap;
+  scroll-snap-align: start;
 }
 .cont-btn:hover { color: var(--text); }
 .cont-btn.active {
@@ -375,9 +404,11 @@ body {
 }
 .shelf-dek[hidden] { display: none; }
 .shelf-era-range {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
-  font-style: italic;
+  font-style: normal;
+  font-synthesis: none;
+  letter-spacing: 0.01em;
   color: var(--text-sub);
   margin-bottom: 16px;
 }
@@ -453,10 +484,10 @@ body {
 .era-note {
   font-size: 12px;
   font-weight: 400;
-  line-height: 1.45;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
   color: var(--text-sub);
-  max-width: 42em;
-  margin: 0 0 16px;
+  margin: 0 0 8px;
 }
 
 .shelf-inner {
@@ -575,7 +606,8 @@ body {
 .empty-state-msg { font-size: 13px; font-weight: 400; color: var(--text-sub); }
 
 @media (max-width: 1180px) {
-  :root { --shelf-w: 360px; --shelf-pad: 22px; }
+  :root { --shelf-pad: 22px; --shelf-w: 100%; }
+  html, body { height: auto; overflow: auto; }
   .nav {
     grid-template-columns: 1fr auto;
     grid-template-areas: "mark link" "conts conts";
@@ -584,27 +616,37 @@ body {
   }
   .nav-wordmark { grid-area: mark; }
   .nav-right { grid-area: link; justify-self: end; }
-  .nav-continents {
-    grid-area: conts;
-    justify-content: flex-start;
-    padding: 2px 0 6px;
-  }
+  .nav-continents-wrap { grid-area: conts; }
+  .nav-continents { justify-content: flex-start; padding: 2px 0 6px; }
   .cont-btn { min-height: 44px; }
-  .shelf-city-name { font-size: 30px; }
-}
-
-@media (max-width: 768px) {
-  :root { --shelf-pad: 20px; --shelf-w: 100%; }
-  html, body { height: auto; overflow: auto; }
   .app {
     display: flex;
     flex-direction: column;
     flex: none;
     min-height: 0;
+    height: auto;
   }
   .map-panel { flex: none; height: auto; }
-  .map-panel.is-world .map-viewport { aspect-ratio: 2.45 / 1; flex: none; height: auto; }
-  .map-panel.is-continent .map-viewport { aspect-ratio: 1.15 / 1; max-height: 78vw; flex: none; height: auto; }
+  .map-viewport { display: flex; flex-direction: row; align-items: stretch; height: auto; }
+  .map-panel.is-world .map-viewport { aspect-ratio: 2.35 / 1; }
+  .map-panel.is-continent .map-viewport { aspect-ratio: 1.2 / 1; max-height: 72vh; }
+  #flat-map {
+    position: relative;
+    inset: auto;
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    height: 100%;
+  }
+  .zoom-controls {
+    position: relative;
+    left: auto;
+    top: auto;
+    transform: none;
+    align-self: center;
+    flex: none;
+    margin: 0 8px 0 10px;
+  }
   .shelf {
     height: auto;
     overflow: visible;
@@ -612,8 +654,14 @@ body {
     border-top: 1px solid var(--divider);
   }
   .shelf-inner { overflow: visible; }
+  .shelf-city-name { font-size: 30px; }
+}
+
+@media (max-width: 768px) {
+  :root { --shelf-pad: 20px; }
   .shelf-city-name { font-size: 28px; }
   .nav { padding: 10px 16px 4px; }
+  .map-panel.is-world .map-viewport { aspect-ratio: 2.15 / 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -631,14 +679,17 @@ body {
 
   <nav class="nav">
     <a class="nav-wordmark" id="wordmark" href="#world">Strata</a>
-    <div class="nav-continents" id="continent-bar">
-      <button class="cont-btn active" type="button" data-continent="world" aria-pressed="true">World</button>
-      <button class="cont-btn" type="button" data-continent="africa" aria-pressed="false">Africa</button>
-      <button class="cont-btn" type="button" data-continent="asia" aria-pressed="false">Asia</button>
-      <button class="cont-btn" type="button" data-continent="europe" aria-pressed="false">Europe</button>
-      <button class="cont-btn" type="button" data-continent="north-america" aria-pressed="false">N. America</button>
-      <button class="cont-btn" type="button" data-continent="south-america" aria-pressed="false">S. America</button>
-      <button class="cont-btn" type="button" data-continent="oceania" aria-pressed="false">Oceania</button>
+    <div class="nav-continents-wrap">
+      <div class="nav-continents" id="continent-bar">
+        <button class="cont-btn active" type="button" data-continent="world" aria-pressed="true">World</button>
+        <button class="cont-btn" type="button" data-continent="africa" aria-pressed="false">Africa</button>
+        <button class="cont-btn" type="button" data-continent="asia" aria-pressed="false">Asia</button>
+        <button class="cont-btn" type="button" data-continent="europe" aria-pressed="false">Europe</button>
+        <button class="cont-btn" type="button" data-continent="north-america" aria-pressed="false">N. America</button>
+        <button class="cont-btn" type="button" data-continent="south-america" aria-pressed="false">S. America</button>
+        <button class="cont-btn" type="button" data-continent="oceania" aria-pressed="false">Oceania</button>
+      </div>
+      <button class="cont-more" id="cont-more" type="button" aria-label="More continents" hidden>›</button>
     </div>
     <div class="nav-right">
       <a href="approach.html">Approach</a>
@@ -705,13 +756,13 @@ body {
       <nav class="shelf-breadcrumb" id="shelf-breadcrumb" aria-label="Place" hidden></nav>
 
       <div class="shelf-filters">
-        <div class="era-chips" role="group" aria-label="Era" aria-describedby="era-note">
+        <p class="era-note" id="era-note">Filter by era.</p>
+        <div class="era-chips" role="group" aria-labelledby="era-note">
           <button class="era-chip active" type="button" data-era="all" aria-pressed="true">All</button>
           <button class="era-chip" type="button" data-era="0" aria-pressed="false">Pre-1920</button>
           <button class="era-chip" type="button" data-era="1" aria-pressed="false">Mid 20th C.</button>
           <button class="era-chip" type="button" data-era="2" aria-pressed="false">Contemporary</button>
         </div>
-        <p class="era-note" id="era-note">The year is the year of publication. The groups are stored with each work, and do not always follow that year or the period of the story.</p>
       </div>
 
       <div class="shelf-inner" id="shelf-inner"></div>
@@ -1805,9 +1856,16 @@ const allBooks = Object.entries(cityData).flatMap(([city, d]) =>
     ).join(' ');
   }
 
+  function drawingRect() {
+    const r = svg.getBoundingClientRect();
+    if (r.width > 8 && r.height > 8) return r;
+    return mapVp.getBoundingClientRect();
+  }
+
   function renderMap(continent) {
-    const W = mapVp.getBoundingClientRect().width || mapVp.offsetWidth || 800;
-    const H = mapVp.getBoundingClientRect().height || mapVp.offsetHeight || 500;
+    const box = drawingRect();
+    const W = box.width || 800;
+    const H = box.height || 500;
     const proj = makeProjection(continentConfig[continent].bbox, W, H);
     const allowed = continent === 'world' ? null : new Set(continentCountries[continent] || []);
     const seenCountry = new Set();
@@ -1947,7 +2005,7 @@ const allBooks = Object.entries(cityData).flatMap(([city, d]) =>
   function clampScale(n) { return Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, n)); }
 
   function applyTransform() {
-    const vp = mapVp.getBoundingClientRect();
+    const vp = drawingRect();
     const cx = vp.width / 2, cy = vp.height / 2;
     const tx = cx - zoomScale * cx + panX;
     const ty = cy - zoomScale * cy + panY;
@@ -1971,49 +2029,84 @@ const allBooks = Object.entries(cityData).flatMap(([city, d]) =>
     mapVp.style.cursor = zoomScale > 1 ? 'grab' : 'default';
   }
 
-  function svgToScreen(x, y) {
-    const vp = mapVp.getBoundingClientRect();
-    const cx = vp.width / 2, cy = vp.height / 2;
-    const tx = cx - zoomScale * cx + panX;
-    const ty = cy - zoomScale * cy + panY;
-    return { x: vp.left + tx + zoomScale * x, y: vp.top + ty + zoomScale * y, vp };
+  function rectsOverlap(a, b, pad) {
+    const p = pad || 0;
+    return !(a.right + p <= b.left || b.right + p <= a.left || a.bottom + p <= b.top || b.bottom + p <= a.top);
+  }
+
+  function placeLabel(label, dot, dx, dy, anchor) {
+    const x = parseFloat(dot.getAttribute('cx'));
+    const y = parseFloat(dot.getAttribute('cy'));
+    label.setAttribute('x', x + dx);
+    label.setAttribute('y', y + dy);
+    if (anchor && anchor !== 'start') label.setAttribute('text-anchor', anchor);
+    else label.removeAttribute('text-anchor');
   }
 
   function updateLabels() {
-    const pins = [...pinLayer.querySelectorAll('.book-pin')];
-    pins.forEach(g => g.querySelector('.pin-label').classList.remove('is-shown'));
-    const visible = pins.filter(g => !g.classList.contains('hidden'));
+    const pins = [...pinLayer.querySelectorAll('.book-pin')].filter(g => !g.classList.contains('hidden'));
+    pins.forEach(g => {
+      const label = g.querySelector('.pin-label');
+      label.classList.remove('is-shown');
+      const dot = g.querySelector('.pin-dot');
+      placeLabel(label, dot, 14, 0, 'start');
+    });
     const reveal = activeContinent !== 'world' || zoomScale >= 2.15;
+    const draw = drawingRect();
+    const zoomEl = document.querySelector('.zoom-controls');
+    const zoomRect = zoomEl ? zoomEl.getBoundingClientRect() : null;
+    const zoomBlocks = zoomRect && rectsOverlap(zoomRect, draw, 0) ? [zoomRect] : [];
+    const items = pins.map(g => ({
+      g,
+      label: g.querySelector('.pin-label'),
+      dot: g.querySelector('.pin-dot'),
+      city: g.dataset.city,
+      n: (cityData[g.dataset.city].books || []).length
+    }));
     if (!reveal) {
-      visible.forEach(g => {
-        if (g.dataset.city === activeCity) g.querySelector('.pin-label').classList.add('is-shown');
-      });
+      const selected = items.find(it => it.city === activeCity);
+      if (selected) {
+        placeLabel(selected.label, selected.dot, 14, 0, 'start');
+        selected.label.classList.add('is-shown');
+      }
       return;
     }
-    const minDist = zoomScale >= 3.3 ? 28 : zoomScale >= 2.15 ? 46 : 62;
-    const placed = [];
-    const ranked = visible.slice().sort((a, b) => {
-      if (a.dataset.city === activeCity) return -1;
-      if (b.dataset.city === activeCity) return 1;
-      return cityData[b.dataset.city].books.length - cityData[a.dataset.city].books.length;
+    items.sort((a, b) => {
+      if (a.city === activeCity) return -1;
+      if (b.city === activeCity) return 1;
+      return b.n - a.n;
     });
-    ranked.forEach(g => {
-      const dot = g.querySelector('.pin-dot');
-      const pt = svgToScreen(parseFloat(dot.getAttribute('cx')), parseFloat(dot.getAttribute('cy')));
-      const label = g.querySelector('.pin-label');
-      const w = Math.max(48, label.textContent.length * 6.6);
-      const box = { x: pt.x + 8, y: pt.y - 10, w, h: 18 };
-      const selected = g.dataset.city === activeCity;
-      const hit = placed.some(p => !(box.x + box.w < p.x - minDist || p.x + p.w < box.x - minDist || box.y + box.h < p.y - 8 || p.y + p.h < box.y - 8));
-      if (selected || !hit) {
-        label.classList.add('is-shown');
-        placed.push(box);
+    const candidates = [[14, 0, 'start'], [-14, 0, 'end'], [0, -16, 'middle'], [0, 16, 'middle']];
+    const placed = [];
+    items.forEach(it => {
+      const selected = it.city === activeCity;
+      let kept = null;
+      for (const [dx, dy, anchor] of candidates) {
+        placeLabel(it.label, it.dot, dx, dy, anchor);
+        const box = it.label.getBoundingClientRect();
+        if (box.width < 2 || box.height < 2) continue;
+        const offscreen = box.right < draw.left || box.left > draw.right || box.bottom < draw.top || box.top > draw.bottom;
+        if (offscreen && !selected) continue;
+        const hitLabel = placed.some(p => rectsOverlap(box, p, 5));
+        const hitPin = items.some(other => other !== it && rectsOverlap(box, other.dot.getBoundingClientRect(), 4));
+        const hitZoom = zoomBlocks.some(b => rectsOverlap(box, b, 2));
+        if (!hitLabel && !hitPin && !hitZoom) { kept = box; break; }
+      }
+      if (!kept && selected) {
+        placeLabel(it.label, it.dot, 14, 0, 'start');
+        kept = it.label.getBoundingClientRect();
+      }
+      if (kept) {
+        it.label.classList.add('is-shown');
+        placed.push(kept);
+      } else {
+        it.label.classList.remove('is-shown');
       }
     });
   }
 
   function zoomAt(clientX, clientY, newScale) {
-    const vp = mapVp.getBoundingClientRect();
+    const vp = drawingRect();
     const px = clientX - vp.left, py = clientY - vp.top;
     const cx = vp.width / 2, cy = vp.height / 2;
     const next = clampScale(newScale);
@@ -2034,7 +2127,7 @@ const allBooks = Object.entries(cityData).flatMap(([city, d]) =>
     const dot = g.querySelector('.pin-dot');
     const x = parseFloat(dot.getAttribute('cx'));
     const y = parseFloat(dot.getAttribute('cy'));
-    const vp = mapVp.getBoundingClientRect();
+    const vp = drawingRect();
     if (!keepScale) zoomScale = activeContinent === 'world' ? 3.2 : Math.max(zoomScale, 1.65);
     zoomScale = clampScale(zoomScale);
     panX = zoomScale * (vp.width / 2 - x);
@@ -2053,7 +2146,7 @@ const allBooks = Object.entries(cityData).flatMap(([city, d]) =>
     if (pts.length === 1) { focusPin(cities[0]); return; }
     const minX = Math.min(...pts.map(p => p.x)), maxX = Math.max(...pts.map(p => p.x));
     const minY = Math.min(...pts.map(p => p.y)), maxY = Math.max(...pts.map(p => p.y));
-    const vp = mapVp.getBoundingClientRect();
+    const vp = drawingRect();
     const bw = Math.max(48, maxX - minX), bh = Math.max(48, maxY - minY);
     const scale = clampScale(Math.min((vp.width - 120) / bw, (vp.height - 120) / bh));
     zoomScale = Math.max(1, scale);
@@ -2063,8 +2156,12 @@ const allBooks = Object.entries(cityData).flatMap(([city, d]) =>
     applyTransform();
   }
 
-  document.getElementById('zoom-in').addEventListener('click', () => zoomAt(mapVp.getBoundingClientRect().left + mapVp.clientWidth / 2, mapVp.getBoundingClientRect().top + mapVp.clientHeight / 2, zoomScale * 1.5));
-  document.getElementById('zoom-out').addEventListener('click', () => zoomAt(mapVp.getBoundingClientRect().left + mapVp.clientWidth / 2, mapVp.getBoundingClientRect().top + mapVp.clientHeight / 2, zoomScale / 1.5));
+  function zoomCenter(factor) {
+    const r = drawingRect();
+    zoomAt(r.left + r.width / 2, r.top + r.height / 2, zoomScale * factor);
+  }
+  document.getElementById('zoom-in').addEventListener('click', () => zoomCenter(1.5));
+  document.getElementById('zoom-out').addEventListener('click', () => zoomCenter(1 / 1.5));
   document.getElementById('zoom-reset').addEventListener('click', () => {
     zoomScale = 1; panX = 0; panY = 0; applyTransform();
   });
@@ -2176,6 +2273,7 @@ const allBooks = Object.entries(cityData).flatMap(([city, d]) =>
       if (activeCity) focusPin(activeCity, keep);
       else if (keep) applyTransform();
       else { zoomScale = 1; panX = 0; panY = 0; applyTransform(); }
+      updateContinentFade();
     }, 120);
   });
 
@@ -2707,9 +2805,45 @@ const allBooks = Object.entries(cityData).flatMap(([city, d]) =>
     }
   }
 
+  function updateContinentFade() {
+    const bar = document.getElementById('continent-bar');
+    const more = document.getElementById('cont-more');
+    if (!bar || !more) return;
+    const wrap = bar.parentElement;
+    const overflow = bar.scrollWidth > bar.clientWidth + 2;
+    const atEnd = bar.scrollLeft + bar.clientWidth >= bar.scrollWidth - 4;
+    wrap.classList.toggle('is-overflowing', overflow);
+    more.hidden = !overflow || atEnd;
+    if (!overflow) {
+      bar.style.removeProperty('--fade-at');
+      return;
+    }
+    const barRect = bar.getBoundingClientRect();
+    const rightEdge = barRect.right - 2;
+    let fadeAt = bar.clientWidth;
+    for (const b of bar.querySelectorAll('.cont-btn')) {
+      const r = b.getBoundingClientRect();
+      if (r.left < rightEdge - 1 && r.right > rightEdge + 1) {
+        fadeAt = Math.max(0, r.left - barRect.left - 12);
+        break;
+      }
+    }
+    bar.style.setProperty('--fade-at', fadeAt + 'px');
+  }
+
+  document.getElementById('cont-more').addEventListener('click', () => {
+    const bar = document.getElementById('continent-bar');
+    const edge = bar.getBoundingClientRect().right - 28;
+    const next = [...bar.querySelectorAll('.cont-btn')].find(b => b.getBoundingClientRect().left >= edge - 8);
+    const left = bar.scrollLeft + (next ? next.offsetLeft - 8 : 160);
+    bar.scrollTo({ left, behavior: reduceMotion ? 'auto' : 'smooth' });
+  });
+  document.getElementById('continent-bar').addEventListener('scroll', () => updateContinentFade());
+
   window.addEventListener('hashchange', applyHash);
   applyHash();
   booted = true;
+  updateContinentFade();
   </script>
 
 </body>
